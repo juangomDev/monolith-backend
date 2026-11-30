@@ -2,6 +2,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { Role } from '@prisma/client';
 import { formsService } from './forms.service.js';
 import { formsMutationService } from './forms.mutation.service.js';
+import { formsReportsService } from './forms.reports.service.js';
 import { authenticateUserOrApiKey } from '../../gateway/auth.js';
 import {
   passValidator,
@@ -15,6 +16,10 @@ import {
   listEntriesRouteSchema,
   exportEntriesRouteSchema,
 } from './forms.schemas.js';
+import {
+  getFormsReportsOverviewRouteSchema,
+  getFormReportRouteSchema,
+} from './forms.reports.schemas.js';
 import { updateFormRouteSchema, deleteFormRouteSchema, deleteEntryRouteSchema } from './forms.mutation.schemas.js';
 
 function extractRequester(request: FastifyRequest): { id: string; role: Role } {
@@ -89,6 +94,25 @@ export const formsRoutes: FastifyPluginAsync = async (fastify) => {
         totalPages,
         meta: { page, limit, total, totalPages, hasNext: page < totalPages },
       });
+    }
+  );
+
+  // 3.1 Consolidado analítico mensual/anual de formularios visibles (ADMIN/MANAGER)
+  fastify.get(
+    '/api/v1/forms/reports/overview',
+    {
+      preHandler: [authenticateUserOrApiKey],
+      validatorCompiler: passValidator,
+      schema: getFormsReportsOverviewRouteSchema,
+    },
+    async (request, reply) => {
+      const caller = extractRequester(request);
+      const query = request.query as { periodType?: string; period?: string };
+      const overview = await formsReportsService.getOverview(
+        { periodType: query.periodType, period: query.period },
+        caller
+      );
+      return reply.send(overview);
     }
   );
 
@@ -257,6 +281,27 @@ export const formsRoutes: FastifyPluginAsync = async (fastify) => {
       reply.header('Content-Type', contentType);
       reply.header('Content-Disposition', `attachment; filename="${encodeURIComponent(filename)}"`);
       return reply.send(buffer);
+    }
+  );
+
+  // 8.1 Reporte analítico verboso mensual/anual de un formulario (ADMIN/MANAGER)
+  fastify.get(
+    '/api/v1/forms/:id/report',
+    {
+      preHandler: [authenticateUserOrApiKey],
+      validatorCompiler: passValidator,
+      schema: getFormReportRouteSchema,
+    },
+    async (request, reply) => {
+      const caller = extractRequester(request);
+      const { id } = request.params as { id: string };
+      const query = request.query as { periodType?: string; period?: string };
+      const report = await formsReportsService.getFormReport(
+        id,
+        { periodType: query.periodType, period: query.period },
+        caller
+      );
+      return reply.send(report);
     }
   );
 };
