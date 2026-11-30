@@ -1,53 +1,44 @@
+import { loadEnv } from './core/config/env.js';
 import { buildApp } from './app.js';
-import { env } from './config/env.js';
-import { connectDB, disconnectDB } from './config/db.js';
-import { ensureInitialSystemSeed } from './config/bootstrap.js';
+import { createContainer } from './infrastructure/container/create-container.js';
 
-async function start() {
-  const app = await buildApp();
+async function start(): Promise<void> {
+  const env = loadEnv();
+  const container = createContainer(env);
+  await container.bootstrap();
 
-  try {
-    // Conectar base de datos
-    await connectDB();
-    app.log.info('Conexión con PostgreSQL establecida.');
+  const app = await buildApp(container);
 
-    // Garantizar existencia de cuenta ADMIN inicial, ai_manager y API Key base
-    const { adminCreated, aiManagerCreated } = await ensureInitialSystemSeed();
-    if (adminCreated) {
-      app.log.info(`Cuenta Administrador inicial ('${env.ADMIN_USERNAME}') creada automáticamente.`);
+  const shutdown = async (signal: string) => {
+    container.logger.info({ signal }, 'Iniciando apagado ordenado del servidor...');
+    try {
+      await app.close();
+      process.exit(0);
+    } catch (err) {
+      container.logger.error({ err }, 'Error durante el apagado');
+      process.exit(1);
     }
-    if (aiManagerCreated) {
-      app.log.info(`Cuenta de Servicio IA ('${env.AI_MANAGER_USERNAME}') creada automáticamente.`);
-    }
+  };
 
-    // Arrancar listener Fastify
-    await app.listen({
+  process.once('SIGINT', () => void shutdown('SIGINT'));
+  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+
+  await app.listen({ port: env.PORT, host: env.HOST });
+  container.logger.info(
+    {
       port: env.PORT,
       host: env.HOST,
-    });
-
-    app.log.info(`Servidor escuchando en ${env.BASE_URL}`);
-  } catch (err) {
-    app.log.fatal(err, 'Fallo crítico al iniciar la aplicación');
-    process.exit(1);
-  }
-
-  // Graceful Shutdown
-  const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
-  for (const signal of signals) {
-    process.on(signal, async () => {
-      app.log.info(`Recibida señal ${signal}. Iniciando apagado controlado...`);
-      try {
-        await app.close();
-        await disconnectDB();
-        app.log.info('Servidor y conexiones cerrados exitosamente.');
-        process.exit(0);
-      } catch (err) {
-        app.log.error(err, 'Error durante el apagado controlado');
-        process.exit(1);
-      }
-    });
-  }
+      driver: env.DB_DRIVER,
+      storageDir: env.STORAGE_DIR,
+      nodeEnv: env.NODE_ENV,
+    },
+    env.DB_DRIVER === 'memory'
+      ? 'Servidor iniciado en modo efímero SIN base de datos (DB_DRIVER=memory)'
+      : 'Servidor Monolith Backend v2 iniciado'
+  );
 }
 
-start();
+start().catch((err) => {
+  console.error('Error fatal iniciando monolith-backend:', err);
+  process.exit(1);
+});

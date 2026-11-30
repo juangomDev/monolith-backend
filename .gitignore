@@ -1,11 +1,16 @@
 node_modules/
 dist/
 .env
+.env.memory
+.superpowers/
 storage/images/*
 !storage/images/.gitkeep
 storage/tables/*
 !storage/tables/.gitkeep
+storage/pdfs/*
+!storage/pdfs/.gitkeep
 storage/tmp/*
 !storage/tmp/.gitkeep
+storage-local-dev/
 *.log
 .DS_Store

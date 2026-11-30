@@ -1,95 +1,74 @@
-# 📜 Reglas del Proyecto y Guía para Agentes IA (AGENTS.md)
+# Reglas y Arquitectura del Proyecto — `monolith-backend` v2
 
-Este repositorio contiene las reglas fundamentales e inviolables para el desarrollo del backend monolítico. **Todo agente IA o desarrollador DEBE respetar estrictamente estas directrices.**
+Este documento establece las reglas operativas obligatorias para cualquier desarrollador o agente que modifique `monolith-backend`.
 
----
+## 1. Arquitectura Obligatoria (Clean Architecture Modular / Hexagonal)
 
-## 🛑 REGLAS DE ORO: INMUTABILIDAD Y COBERTURA DE PRUEBAS
+El backend se organiza por **Bounded Contexts** independientes con inversión de dependencias:
 
-### 1. Inmutabilidad de las Pruebas (Frozen Test Contracts)
-1. **Las pruebas son la especificación de verdad:** Una vez que una prueba unitaria o de integración es creada y aprobada, queda **CONGELADA E INMUTABLE**.
-2. **Prohibición estricta de modificación:** Está **ESTRICTAMENTE PROHIBIDO**:
-   - Modificar las aserciones (`assert`, `expect`) para que un test pase.
-   - Relajar condiciones, tolerancias o tipos esperados.
-   - Comentar tests, eliminarlos o marcarlos con `.skip` o `.todo`.
-   - Modificar mocks para falsear el cumplimiento del contrato.
-3. **El código se adapta a la prueba, NUNCA la prueba al código:**
-   - Si un test falla tras un cambio en la aplicación, **el error está en el código de producción**, jamás en el test.
-   - El agente debe investigar, depurar y refactorizar el código de la aplicación hasta que todas las pruebas pasen al 100%.
-4. **Única excepción:**
-   - La única situación en la que un test puede ser modificado es si el usuario humano **ordena explícitamente y por escrito un cambio de requerimiento de negocio**. Sin esa orden directa, los tests son intocables.
+```text
+src/
+├── core/                         # Dominio transversal y contratos puros (0 Prisma, 0 Fastify)
+│   ├── config/                   # env.ts (Zod puro), logger.ts (Pino redactado)
+│   ├── domain/
+│   │   ├── authorization/        # Principal, VisibilityScope, FolderAccessPolicy (único motor RBAC)
+│   │   ├── errors/               # AppError, ProblemDetails RFC 7807
+│   │   └── validation/           # uuid, formula-sanitizer, ssrf-policy, shortcode, pagination
+│   └── ports/                    # FileStoragePort, AuditLoggerPort, EventBusPort, TransactionManagerPort, etc.
+├── infrastructure/               # Adaptadores técnicos compartidos y Composition Root
+│   ├── bootstrap/                # system-bootstrap.ts (seed idempotente; API key dev prohibida en prod)
+│   ├── container/                # create-repositories.ts, create-use-cases.ts, create-container.ts
+│   ├── database/                 # prisma-client, prisma-tx, in-memory-store, in-memory-tx
+│   ├── events/                   # in-memory-event-bus.ts (instanciado por contenedor)
+│   ├── http/                     # auth.hooks, cors, error-handler, health, openapi, rate-limit, register-routes, validation
+│   ├── security/                 # scrypt-hasher, jwt-token.service, file-guard, ssrf-guard
+│   ├── storage/                  # local-file-storage.adapter.ts
+│   └── system/                   # system-adapters.ts
+├── modules/<modulo>/             # users, api-keys, folders, images, tables, pdfs, forms, chat, notifications, audit, stats
+│   ├── domain/                   # Entidades, puertos propios y reglas puras (0 Prisma, 0 Fastify, 0 fs)
+│   ├── application/              # Casos de uso (solo importa domain/ y core/ports/)
+│   ├── infrastructure/           # Adaptadores Prisma, InMemory, parsers, exportadores, SSE, LLM
+│   └── presentation/             # Rutas Fastify y esquemas Zod (solo llama application/)
+├── app.ts                        # Factory buildApp(container)
+└── main.ts                       # Arranque y graceful shutdown (SIGINT/SIGTERM -> app.close())
+```
 
-### 2. Cobertura Obligatoria por Cada Nueva Función (No Feature Without Tests)
-1. **Pruebas obligatorias por funcionalidad:** Para cada nueva función, servicio, utilidad o ruta/endpoint que se implemente, **es estrictamente obligatorio agregar simultáneamente sus respectivas pruebas unitarias e integradas**.
-2. **Cobertura de éxito y error:** Las pruebas de cada nueva función deben verificar tanto el flujo exitoso como los casos límite y manejo de errores (ej. 400, 401, 404, 413, etc.).
-3. **Criterio de finalización (Definition of Done):** Ninguna tarea o fase se considera terminada ni aprobada si carece de sus correspondientes pruebas en `tests/`.
-4. **Congelación inmediata:** En cuanto las pruebas de la nueva función sean implementadas y aprobadas, pasan inmediatamente a estar congeladas e inmutables bajo la Regla 1.
+### Barreras de Capa Innegociables
+1. `src/core/domain/` y `src/modules/*/domain/`: **PROHIBIDO** importar `@prisma/client`, `fastify`, `node:fs` o cualquier archivo de `infrastructure/` o `presentation/`.
+2. `src/modules/*/application/`: solo puede importar `domain/`, `core/` y puertos/helpers de aplicación; **PROHIBIDO** importar `@prisma/client`, `fastify` o adaptadores concretos de `infrastructure/`.
+3. `src/modules/*/presentation/`: solo valida entrada con Zod (`parseOrThrow`) y delega en casos de uso de `application/`. **PROHIBIDO** acceder a repositorios o Prisma directamente desde rutas.
+4. **Cero acoplamiento cruzado entre módulos internos:** la comunicación entre módulos ocurre únicamente mediante puertos públicos (`FoldersRepositoryPort`, `FolderAssetsPort`) o eventos en `EventBusPort`.
+5. **Cero singletons globales mutables** en `src/modules/`: todo estado (`InMemoryDatabase`, `EventBus`, caché LRU de chat, conexiones SSE) vive dentro de `AppContainer` y se libera en `container.dispose()` / `app.close()`.
 
-### 3. Documentación y Sincronización Obligatoria (No Feature Without Docs)
-1. **Documentación simultánea:** Para cada nueva función, ruta, parámetro, modelo de datos o regla de negocio que se implemente o modifique, **es estrictamente obligatorio actualizar simultáneamente**:
-   - Los esquemas OpenAPI de Fastify en los archivos `*.routes.ts`.
-   - La especificación estática `openapi.json` mediante `npm run openapi:export`.
-   - Los catálogos de referencia `ENDPOINTS.md` y `RUTAS.md`.
-   - La guía de integración en `docs/frontend-integration.md` si impacta al frontend.
-2. **Criterio de finalización (Definition of Done):** Ninguna tarea o fase se considera terminada ni aprobada si el código implementado carece de su documentación sincronizada al 100%.
-3. **Contratos Vinculantes:** La documentación generada es el contrato de verdad vinculante para el equipo de frontend (`gestor-multimedia`).
+## 2. Regla de Tamaño y Modularidad
+- **Límite estricto `<= 300` LOC** por cada archivo fuente manual en `src/`. Si un archivo supera 280 líneas, dividir en helpers o calculadores cohesivos.
+- Todas las importaciones relativas TypeScript ESM (`NodeNext`) deben terminar en `.js`.
 
----
+## 3. Modelo de Autorización (Aislamiento Estricto por Espacio de Trabajo)
+Toda decisión de acceso DEBE pasar por `FolderAccessPolicy` (`src/core/domain/authorization/folder-access.policy.ts`):
+- **`ADMIN`:** control global sobre todos los espacios y gobernanza (`/users`, `/api-keys`, `/audit-logs`). No puede borrar/renombrar/mover la raíz `shared` (`isSystem: true`).
+- **`MANAGER`:** aislamiento Zero-Trust respecto a otros `MANAGER`. Solo ve su propio árbol de hasta 3 niveles (Control Supremo), carpetas explícitamente compartidas (`FolderMember`, precedencia más cercana) y la bóveda `shared` (`READ`). El flag `isPrivate: false` **NO** otorga acceso a otros gestores.
+- **`COLLABORATOR`:** solo ve carpetas explícitamente compartidas (herencia 3 niveles) y la bóveda `shared` (`READ`). Con `EDIT` puede operar activos y crear subcarpetas (cuyo `userId` hereda al dueño raíz del árbol), pero **NO** puede renombrar/borrar/compartir carpetas ni borrar formularios/entradas.
+- **`API_KEY`:** acceso operativo (`Principal.kind === 'API_KEY'`), **BLOQUEADA (`403`)** en gobernanza (`/api/v1/api-keys`, `/api/v1/users`, `/api/v1/audit-logs`) y funciones personales (`/api/v1/notifications*`, `/api/v1/auth/me`).
+- **Fail-Closed:** todo recurso con `folderId: null` es accesible únicamente para `ADMIN` / `API_KEY`.
+- **Movimiento de recursos (`PATCH /*/:id/folder` y `bulk-move`):** obligatorio validar `EDIT` en carpeta **origen Y destino**.
 
-## 🏛️ ARQUITECTURA Y FILOSOFÍA DE DESARROLLO
+## 4. Seguridad Obligatoria
+- **Prohibido `passValidator`:** toda ruta HTTP valida parámetros, query y body con Zod (`parseOrThrow`) respondiendo RFC 7807 (`application/problem+json`) con `invalidParams`.
+- **Prohibido backdoors de archivos (`fake-png`):** usar siempre magic bytes reales (`file-guard.ts`), escaneo completo de SVG contra XSS y extensión real detectada.
+- **Auth:** separar `type: 'access'` vs `type: 'refresh'`, rotación de un solo uso con ventana multi-pestaña de 10s y revocación de familia por reuso en `refresh_tokens`, sincronización viva de `role`/`username`/`tokenVersion` desde BD.
+- **SSRF & CSV/XLSX:** validar toda URL externa con `SsrfGuardPort` (`redirect: 'error'`); sanitizar fórmulas en exportaciones preservando números negativos válidos (`/^-?\d+(\.\d+)?$/`).
+- **Producción:** `DB_DRIVER=memory` y secretos por defecto (`JWT_SECRET`, `ADMIN_PASSWORD`, `AI_MANAGER_PASSWORD`, `API_KEY_PEPPER`) están estrictamente prohibidos cuando `NODE_ENV=production`.
 
-### 1. Patrón Canónico de Capas (Rutas -> Servicios -> Repositorios)
-Todo nuevo módulo (ej. `src/modules/users/`) DEBE seguir estrictamente esta división de responsabilidades:
-- `*.repository.ts`: Capa de datos pura con Prisma Client. No debe contener lógica HTTP ni validaciones de negocio complejas.
-- `*.service.ts`: Lógica de negocio, validaciones, procesamiento de archivos, hashing de contraseñas, llamadas a repositorios y lanzamiento de `AppError`.
-- `*.routes.ts`: Enrutador Fastify, definición de esquemas de entrada, hooks `preHandler` de autenticación/autorización y despacho de respuestas HTTP.
-- `tests/modules/[modulo]/`: Pruebas unitarias e integradas obligatorias (`*.service.test.ts`, `*.routes.test.ts`).
+## 5. Modo Local Efímero sin Base de Datos
+- Ejecutar `npm run dev:memory` levanta el servidor en memoria (`DB_DRIVER=memory`, `./storage-local-dev`) con seed automático (`admin`, `ai_manager`, `shared`, API key dev).
+- El estado es efímero (se reinicia limpio al reiniciar el proceso) y nunca toca `./storage/` ni requiere PostgreSQL.
 
-### 2. Estándares Técnicos Invariables
-- **ESM Nativo (`NodeNext`):** Es **estrictamente obligatorio** incluir la extensión `.js` en todos los imports relativos de TypeScript (ej. `import { db } from './db.js'`).
-- **Manejo de Errores RFC 7807:** Todas las excepciones controladas deben lanzar `AppError(status, mensaje, codigo)`. Fastify las captura automáticamente y responde con `ProblemDetails`.
-- **Validación Estricta:** Validar entradas con esquemas Zod o comprobaciones explícitas antes de procesar cualquier dato del cliente.
-- **Cero sobreingeniería:** Mantener el código directo y legible. Evitar abstracciones innecesarias, patrones Enterprise vacíos o código muerto.
-
-### 3. Modelo de Seguridad y Visibilidad de Recursos
-- **Ingesta y Mutación Privadas:** La carga (`POST`) y eliminación (`DELETE`) son siempre privadas y requieren autenticación válida mediante Bearer token JWT (`ADMIN` o `USER`).
-- **Entrega Pública por Diseño (`GET /i/:short_code` y `GET /t/:short_code`):**
-  - La visualización es pública para permitir incrustar imágenes directamente en etiquetas HTML `<img src="...">`, correos o aplicaciones sin lidiar con cabeceras Bearer.
-  - La seguridad se garantiza por **opacidad criptográfica (Capability URLs)**: se generan shortcodes de 10 caracteres Base58 (nanoid, >43 billones de combinaciones) no enumerables ni adivinables por fuerza bruta.
-  - Se acompaña de cabeceras de caché inmutable (`Cache-Control: public, max-age=31536000, immutable`).
-
-### 4. Evolución Modular y Umbrales de Refactorización (`.agents/rules/modular-refactoring-evolution.md`)
-- **Regla de Crecimiento Progresivo:** Cuando un módulo crece, NUNCA se reescribe de golpe. Se evoluciona en 4 etapas:
-  - **Etapa 1 (Capas Modulares):** `routes` o `service` > 300 LOC o I/O técnico -> Extraer a `*.schemas.ts`, `*.processor.ts`, `*.storage.ts` o `*.parser.ts` (0 cambios en tests).
-  - **Etapa 2 (Casos de Uso / CQRS):** `service` > 450 LOC o >6 métodos complejos -> Dividir en `use-cases/` individuales (≤80 LOC c/u) manteniendo el Service como fachada delegada.
-  - **Etapa 3 (Clean Architecture):** Múltiples destinos de almacenamiento (disco/S3) -> Puertos, Adaptadores y Casos de Uso.
-  - **Etapa 4 (Workers Asíncronos):** Datasets/tablas >30MB o imágenes >25MB -> Procesamiento en segundo plano con `worker_threads` respondiendo `202 Accepted`.
-- **Persistencia Obligatoria en `TODO.md`:** Si un archivo supera un umbral, el agente DEBE alertar en el chat y registrar automáticamente la tarea pendiente en `TODO.md` con su checkbox `- [ ]` para evitar que la deuda técnica se olvide.
-
----
-
-## 🧪 PROTOCOLO DE VALIDACIÓN OBLIGATORIA
-
-Antes de dar por completada cualquier tarea o fase:
-1. `npm test`: Todos los tests unitarios e integrados deben pasar con 0 fallos.
-2. `npm run build`: La compilación con `tsc` debe finalizar con código de salida 0 y 0 errores de tipado.
-3. `npm audit`: Debe arrojar 0 vulnerabilidades.
-
----
-
-## 🛡️ PROTOCOLO DE MONITOREO PROACTIVO DE SEGURIDAD Y ARQUITECTURA
-
-Tras cada gran actualización o lote de cambios importantes, el agente DEBE evaluar proactivamente:
-1. **Auditoría de Dependencias:** Ejecutar `npm audit`. Si surge una vulnerabilidad, alertar y mitigar vía `overrides` en `package.json`.
-2. **Ciclo de Vida de Tokens:** Confirmar que `accessToken` expire en 15 minutos (`15m`) y el `refreshToken` viva en cookie `HttpOnly` y `SameSite: Strict`.
-3. **Anti-Fuerza Bruta:** Confirmar que `/api/v1/auth/login` mantenga rate limiting estricto (5 intentos/min).
-4. **Ingesta Segura de Archivos:** Verificar validación de magic bytes con `file-type`, prevención absoluta de path traversal y eliminación de archivos en disco ante streams truncados.
-5. **Gatillos Operativos a Futuro:**
-   - Si `./storage` se satura o se planifica clúster, alertar sobre migración a S3 / Cloudflare R2 / MinIO.
-   - Si se procesan datasets >30MB, alertar sobre `worker_threads` o streaming por chunks para no congelar el event loop.
-   - Si se crean nuevas rutas públicas, verificar `Cache-Control: immutable`.
-   - Si hay saturación en PostgreSQL, advertir sobre el `connection_limit`.
-   - Si se descargan tablas de usuarios, neutralizar inyección de fórmulas (`=`, `+`, `-`, `@`).
-
-**Regla de Respuesta Proactiva:** Si cualquiera de estos puntos se degrada o se convierte en un problema tras una actualización, el agente DEBE detenerse y alertar al usuario en su respuesta explicando el riesgo y la solución mínima y directa (sin sobreingeniería).
-
+## 6. Disciplina TDD y Verificación Obligatoria
+- **TDD Pragmático:** todo nuevo comportamiento o corrección de bug comienza con una prueba que falla (RED -> GREEN -> REFACTOR).
+- **Aislamiento de pruebas:** `npm test` corre contra `DB_DRIVER=memory` y `os.tmpdir()` sin cargar `.env` y sin crear archivos en `./storage/`.
+- Prohibido debilitar aserciones de seguridad o introducir atajos en `src/` para hacer pasar pruebas.
+- Antes de cerrar cualquier cambio deben pasar en verde:
+  1. `npm test`
+  2. `npm run build`
+  3. `npm run openapi:export` (si hubo cambios en rutas/esquemas)
