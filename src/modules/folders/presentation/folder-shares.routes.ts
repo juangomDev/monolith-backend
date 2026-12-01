@@ -49,8 +49,8 @@ export function registerFolderSharesRoutes(
     },
     async (request, reply) => {
       const params = parseOrThrow(folderIdParamsSchema, request.params);
-      const shares = await deps.sharesUseCases.listShares(params.id, request.principal!);
-      return reply.status(200).send({ shares });
+      const result = await deps.sharesUseCases.listShares(params.id, request.principal!);
+      return reply.status(200).send(result);
     }
   );
 

@@ -69,8 +69,16 @@ export interface ShareTargetUser {
   createdById: string | null;
 }
 
+/** Destino mínimo publicable (sin rol ni jerarquía) para el Widget de Chat Público. */
+export interface PublishTargetRef {
+  id: string;
+  username: string;
+}
+
 export interface FolderSharesRepositoryPort {
   findTargetUser(userId: string): Promise<ShareTargetUser | null>;
+  /** Resuelve un usuario ACTIVO por username exacto (usado para `AI_MANAGER_USERNAME`). */
+  findActiveUserByUsername(username: string): Promise<PublishTargetRef | null>;
   findShare(folderId: string, userId: string): Promise<FolderShareEntity | null>;
   upsertShare(input: {
     id: string;

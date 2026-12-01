@@ -125,6 +125,7 @@ export function createUseCases(deps: CreateUseCasesDeps): {
     eventBus,
     auditLogger: audit,
     idGenerator,
+    aiManagerUsername: env.AI_MANAGER_USERNAME,
   });
   const moveResource = new MoveResourceUseCase({
     foldersRepo: repos.foldersRepo,

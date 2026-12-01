@@ -166,6 +166,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     });
     assert.strictEqual(res1.statusCode, 200);
     assert.strictEqual(res1.json().foundInSystem, true);
+    assert.strictEqual(res1.json().usedAi, false);
     assert.match(res1.json().answer, /fertilizantes|GuiaRuralidad/i);
 
     // 2do intento: como el fallo NO se cacheó, vuelve a intentar LLM y ahora obtiene respuesta LLM y la cachea
@@ -175,25 +176,120 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
       payload: { question: 'Que cubre el subsidio rural?' },
     });
     assert.strictEqual(res2.statusCode, 200);
+    assert.strictEqual(res2.json().usedAi, true);
     assert.strictEqual(res2.json().answer, 'Respuesta generada por LLM sobre el subsidio rural.');
     assert.strictEqual(llmCalls, 2);
 
-    // 3er intento: responde desde caché sin llamar LLM
-    await app.inject({
+    // 3er intento: responde desde caché sin llamar LLM preservando usedAi
+    const res3 = await app.inject({
       method: 'POST',
       url: '/api/v1/public/chat/ask',
       payload: { question: 'Que cubre el subsidio rural?' },
     });
+    assert.strictEqual(res3.json().cached, true);
+    assert.strictEqual(res3.json().usedAi, true);
     assert.strictEqual(llmCalls, 2);
 
-    // Emitir evento pdf.mutated invalida caché -> 4to intento llama LLM nuevamente
+    // Filtro por shortCode acota búsqueda y no filtra recursos de otro espacio RBAC
+    const mgrAId = idGen.uuid();
+    const mgrBId = idGen.uuid();
+    for (const [id, username] of [[mgrAId, 'mgr_chat_a'], [mgrBId, 'mgr_chat_b']] as const) {
+      db.users.set(id, {
+        id,
+        username,
+        passwordHash: await hasher.hash('Pass123!'),
+        role: 'MANAGER',
+        tokenVersion: 0,
+        isActive: true,
+        createdById: null,
+        createdAt: new Date(),
+      });
+    }
+    const privFolderId = idGen.uuid();
+    db.folders.set(privFolderId, {
+      id: privFolderId,
+      name: 'Privado A',
+      type: 'PDF',
+      color: null,
+      isPrivate: true,
+      isSystem: false,
+      parentId: null,
+      userId: mgrAId,
+      createdAt: new Date(),
+    });
+    const privPdfId = idGen.uuid();
+    const privArtifact = await gzipAsync(
+      Buffer.from(
+        JSON.stringify({
+          id: privPdfId,
+          shortCode: 'PdfPriv999',
+          originalName: 'SecretoA.pdf',
+          pageCount: 1,
+          isScanned: false,
+          pages: [{ pageNumber: 1, text: 'Presupuesto confidencial agricola asignado a la region norte.' }],
+        })
+      )
+    );
+    await fileStorage.writeBuffer('pdfs/PdfPriv999.text.json.gz', privArtifact);
+    db.pdfs.set(privPdfId, {
+      id: privPdfId,
+      shortCode: 'PdfPriv999',
+      originalName: 'SecretoA.pdf',
+      storagePath: 'pdfs/PdfPriv999.pdf',
+      textArtifactPath: 'pdfs/PdfPriv999.text.json.gz',
+      sizeBytes: 100,
+      pageCount: 1,
+      isScanned: false,
+      metadataCard: null,
+      folderId: privFolderId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const tokenA = tokenService.signAccessToken({ sub: mgrAId, username: 'mgr_chat_a', role: 'MANAGER', tokenVersion: 0 });
+    const tokenB = tokenService.signAccessToken({ sub: mgrBId, username: 'mgr_chat_b', role: 'MANAGER', tokenVersion: 0 });
+
+    const byCodeA = await app.inject({
+      method: 'POST',
+      url: '/api/v1/chat/ask',
+      headers: { authorization: `Bearer ${tokenA}` },
+      payload: { question: 'Que dice del presupuesto confidencial?', shortCode: 'PdfPriv999' },
+    });
+    assert.strictEqual(byCodeA.statusCode, 200);
+    assert.strictEqual(byCodeA.json().foundInSystem, true);
+    assert.strictEqual(byCodeA.json().sources[0].shortCode, 'PdfPriv999');
+
+    // Manager B intenta acceder al shortCode privado de A -> bloqueado por RBAC
+    const byCodeB = await app.inject({
+      method: 'POST',
+      url: '/api/v1/chat/ask',
+      headers: { authorization: `Bearer ${tokenB}` },
+      payload: { question: 'Que dice del presupuesto confidencial?', shortCode: 'PdfPriv999' },
+    });
+    assert.strictEqual(byCodeB.statusCode, 200);
+    assert.strictEqual(byCodeB.json().foundInSystem, false);
+    assert.strictEqual(byCodeB.json().usedAi, false);
+    assert.strictEqual(byCodeB.json().sources.length, 0);
+
+    // shortCode inexistente dentro del espacio -> foundInSystem: false aunque existan otros docs
+    const missCode = await app.inject({
+      method: 'POST',
+      url: '/api/v1/public/chat/ask',
+      payload: { question: 'Que cubre el subsidio rural?', shortCode: 'NoExiste123' },
+    });
+    assert.strictEqual(missCode.statusCode, 200);
+    assert.strictEqual(missCode.json().foundInSystem, false);
+    assert.strictEqual(missCode.json().usedAi, false);
+
+    // Emitir evento pdf.mutated invalida caché -> vuelve a llamar LLM
+    const callsBeforeInvalidation = llmCalls;
     eventBus.emit('pdf.mutated', { pdfId, folderId: aiPdfFolderId });
     await app.inject({
       method: 'POST',
       url: '/api/v1/public/chat/ask',
       payload: { question: 'Que cubre el subsidio rural?' },
     });
-    assert.strictEqual(llmCalls, 3);
+    assert.strictEqual(llmCalls, callsBeforeInvalidation + 1);
 
     await app.close();
   });

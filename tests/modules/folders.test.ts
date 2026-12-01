@@ -103,6 +103,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
       eventBus,
       auditLogger,
       idGenerator,
+      aiManagerUsername: env.AI_MANAGER_USERNAME,
     });
     const moveResourceUseCase = new MoveResourceUseCase({
       foldersRepo,

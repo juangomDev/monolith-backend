@@ -67,6 +67,7 @@ export function buildPdfExtractiveFallback(
     return {
       answer: 'No se encontró información relacionada en los documentos disponibles.',
       foundInSystem: false,
+      usedAi: false,
       cached: false,
       sources: [],
     };
@@ -79,6 +80,7 @@ export function buildPdfExtractiveFallback(
   return {
     answer: `Resultados encontrados en la documentación del sistema:\n${lines.join('\n')}`,
     foundInSystem: true,
+    usedAi: false,
     cached: false,
     sources: hits.map((h) => ({
       type: 'PDF',

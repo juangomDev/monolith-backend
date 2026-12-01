@@ -70,40 +70,53 @@ export class ChatUseCases {
   }
 
   public async askInternal(
-    input: { question: string; folderId?: string },
+    input: { question: string; folderId?: string; shortCode?: string },
     principal: Principal
   ): Promise<ChatResponse> {
     const scope = FolderAccessPolicy.buildVisibilityScope(principal);
     const scopeKey =
       scope.kind === 'ALL' ? 'ALL' : `${scope.kind}:${scope.userId}`;
-    return this.executeAsk(input.question, scope, scopeKey, input.folderId);
+    return this.executeAsk(input.question, scope, scopeKey, input.folderId, input.shortCode);
   }
 
-  public async askPublic(input: { question: string; folderId?: string }): Promise<ChatResponse> {
+  public async askPublic(input: {
+    question: string;
+    folderId?: string;
+    shortCode?: string;
+  }): Promise<ChatResponse> {
     const scope = await this.resolvePublicScope();
-    return this.executeAsk(input.question, scope, 'PUBLIC', input.folderId);
+    return this.executeAsk(input.question, scope, 'PUBLIC', input.folderId, input.shortCode);
   }
 
   private async executeAsk(
     rawQuestion: string,
     scope: VisibilityScope,
     scopeKey: string,
-    folderId?: string
+    folderId?: string,
+    shortCode?: string
   ): Promise<ChatResponse> {
     if (folderId && !isValidUuid(folderId)) {
       throw AppError.badRequest('folderId debe ser un UUID válido.', 'INVALID_ID');
     }
     const question = rawQuestion.trim();
-    const cacheKey = `${scopeKey}|${folderId ?? '*'}|${question.toLowerCase()}`;
+    const normalizedCode = shortCode?.trim() || undefined;
+    const cacheKey = `${scopeKey}|${folderId ?? '*'}|${normalizedCode ?? '*'}|${question.toLowerCase()}`;
     const cached = this.cache.get(cacheKey);
     if (cached) {
       return { ...cached, cached: true };
     }
 
-    const [tables, pdfs] = await Promise.all([
+    const [rawTables, rawPdfs] = await Promise.all([
       this.deps.chatRepo.listTablesInScope(scope, folderId),
       this.deps.chatRepo.listPdfsInScope(scope, folderId),
     ]);
+    // Filtrado por shortCode SIEMPRE después del aislamiento RBAC
+    const tables = normalizedCode
+      ? rawTables.filter((t) => t.shortCode === normalizedCode)
+      : rawTables;
+    const pdfs = normalizedCode
+      ? rawPdfs.filter((p) => p.shortCode === normalizedCode)
+      : rawPdfs;
 
     const tableMatches: TabularMatchResult[] = [];
     for (const tbl of tables.slice(0, 15)) {
@@ -155,6 +168,7 @@ export class ChatUseCases {
       const emptyResp: ChatResponse = {
         answer: 'No se encontró información relacionada en los recursos disponibles.',
         foundInSystem: false,
+        usedAi: false,
         cached: false,
         sources: [],
       };
@@ -191,6 +205,7 @@ export class ChatUseCases {
       const response: ChatResponse = {
         answer: llmAnswer,
         foundInSystem: true,
+        usedAi: true,
         cached: false,
         sources,
       };
@@ -208,6 +223,7 @@ export class ChatUseCases {
       return {
         answer: `Datos verificados en el sistema:\n${fallbackParts.join('\n')}`,
         foundInSystem: true,
+        usedAi: false,
         cached: false,
         sources,
       };

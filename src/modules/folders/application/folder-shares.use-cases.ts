@@ -13,6 +13,7 @@ import type { FolderShareEntity, FolderShareWithUser } from '../domain/folder.en
 import type {
   FolderSharesRepositoryPort,
   FoldersRepositoryPort,
+  PublishTargetRef,
 } from '../domain/folders.ports.js';
 
 export interface FolderSharesUseCasesDeps {
@@ -21,6 +22,8 @@ export interface FolderSharesUseCasesDeps {
   eventBus: EventBusPort;
   auditLogger: AuditLoggerPort;
   idGenerator: IdGeneratorPort;
+  /** Username de la cuenta del Widget de Chat Público (`env.AI_MANAGER_USERNAME`). */
+  aiManagerUsername: string;
 }
 
 export class FolderSharesUseCases {
@@ -108,9 +111,15 @@ export class FolderSharesUseCases {
   public async listShares(
     folderId: string,
     principal: Principal
-  ): Promise<FolderShareWithUser[]> {
-    await this.loadAndAssertCanShare(folderId, principal);
-    return this.deps.sharesRepo.listShares(folderId);
+  ): Promise<{ shares: FolderShareWithUser[]; aiManagerTarget: PublishTargetRef | null }> {
+    const folder = await this.loadAndAssertCanShare(folderId, principal);
+    const [shares, aiUser] = await Promise.all([
+      this.deps.sharesRepo.listShares(folderId),
+      this.deps.sharesRepo.findActiveUserByUsername(this.deps.aiManagerUsername),
+    ]);
+    // Nunca ofrecer publicar una carpeta cuyo dueño ya es el propio ai_manager
+    const isOwnTree = aiUser !== null && aiUser.id === FolderAccessPolicy.resolveRootOwnerId(folder);
+    return { shares, aiManagerTarget: aiUser && !isOwnTree ? aiUser : null };
   }
 
   public async updateSharePermission(

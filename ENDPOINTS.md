@@ -52,7 +52,7 @@
 - `PATCH /api/v1/images/:id/folder` — Reasigna imagen a carpeta `IMAGE` (valida `EDIT` en origen y destino).
 - `PATCH /api/v1/tables/:id/folder` — Reasigna tabla a carpeta `TABLE` (valida `EDIT` en origen y destino).
 - `POST /api/v1/folders/:id/shares` — Comparte carpeta (`READ` o `EDIT`; bloqueado en `shared`).
-- `GET /api/v1/folders/:id/shares` — Lista miembros compartidos (solo dueño del árbol o `ADMIN`).
+- `GET /api/v1/folders/:id/shares` — Lista miembros compartidos y `aiManagerTarget` (`{ id, username } | null`, solo dueño del árbol o `ADMIN`).
 - `PATCH /api/v1/folders/:id/shares/:userId` — Actualiza permiso (`404` si no existe).
 - `DELETE /api/v1/folders/:id/shares/:userId` — Revoca acceso y poda suscripciones obsoletas vía evento.
 
@@ -107,8 +107,8 @@
 - `GET /api/v1/forms/:id/export` — Exporta CSV o XLSX sanitizado.
 
 ## 10. Chat IA RAG (4)
-- `POST /api/v1/chat/ask` — Consulta interna RAG con aislamiento RBAC (`question <= 250`).
-- `POST /api/v1/public/chat/ask` — Consulta pública RAG sobre `AI_MANAGER_USERNAME` (rate-limit 30/min).
+- `POST /api/v1/chat/ask` — Consulta interna RAG con aislamiento RBAC (`question <= 250`, `folderId?`, `shortCode?`; devuelve `usedAi`).
+- `POST /api/v1/public/chat/ask` — Consulta pública RAG sobre `AI_MANAGER_USERNAME` (`folderId?`, `shortCode?`, `usedAi`; rate-limit 30/min).
 - `GET /api/v1/chat/suggestions` — Sugerencias internas según recursos visibles.
 - `GET /api/v1/public/chat/suggestions` — Sugerencias públicas del widget.
 

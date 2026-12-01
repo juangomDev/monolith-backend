@@ -35,7 +35,7 @@ export class NotificationsEventSubscriber {
           mode: 'NEW_ENTRY',
           title: `Nueva solicitud: ${payload.formTitle}`,
           message: `Se registró una nueva entrada en el formulario "${payload.formTitle}".`,
-          type: 'FORM_ENTRY_CREATED',
+          type: 'FORM_ENTRY_NEW',
         });
       }),
       this.deps.eventBus.on('form.entry.resolved', async (payload) => {
@@ -99,7 +99,11 @@ export class NotificationsEventSubscriber {
         resourceId: input.entryId,
       });
 
-      this.deps.sseManager.sendToUser(sub.userId, 'notification', saved);
+      this.deps.sseManager.sendToUser(sub.userId, 'notification', {
+        ...saved,
+        formId: input.formId,
+        folderId: input.folderId,
+      });
     }
   }
 }

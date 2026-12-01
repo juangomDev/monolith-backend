@@ -32,6 +32,7 @@ export interface ChatSourceCitation {
 export interface ChatResponse {
   answer: string;
   foundInSystem: boolean;
+  usedAi: boolean;
   cached: boolean;
   sources: ChatSourceCitation[];
 }

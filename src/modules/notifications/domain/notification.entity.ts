@@ -11,6 +11,16 @@ export interface NotificationEntity {
   createdAt: Date;
 }
 
+export interface NotificationFormContext {
+  formId: string;
+  folderId: string;
+}
+
+export interface EnrichedNotification extends NotificationEntity {
+  formId?: string | null;
+  folderId?: string | null;
+}
+
 export interface FormSubscriptionEntity {
   id: string;
   userId: string;
@@ -58,6 +68,8 @@ export interface NotificationsRepositoryPort {
   deleteSubscription(userId: string, formId: string): Promise<boolean>;
   deleteSubscriptionsForUserInFolders(userId: string, folderIds: string[]): Promise<number>;
   listSubscribersForForm(formId: string): Promise<SubscriberWithUser[]>;
+  /** Resuelve por lote `{ formId, folderId }` para notificaciones de entradas de formulario. */
+  resolveFormContextForEntries(entryIds: string[]): Promise<Map<string, NotificationFormContext>>;
 }
 
 export interface SseBroadcasterPort {

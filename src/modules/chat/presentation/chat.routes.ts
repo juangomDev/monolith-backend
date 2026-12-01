@@ -7,6 +7,7 @@ import type { ChatUseCases } from '../application/chat.use-cases.js';
 const askChatBodySchema = z.object({
   question: z.string().trim().min(2, 'La pregunta es demasiado corta').max(250, 'Máximo 250 caracteres'),
   folderId: z.string().uuid('folderId debe ser un UUID válido').optional(),
+  shortCode: z.string().trim().min(1).max(64).optional(),
 });
 
 const suggestionsQuerySchema = z.object({

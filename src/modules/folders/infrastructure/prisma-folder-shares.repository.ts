@@ -1,10 +1,21 @@
 import type { PrismaClient } from '@prisma/client';
 import type { FolderPermission } from '../../../core/domain/authorization/principal.js';
 import type { FolderShareEntity, FolderShareWithUser } from '../domain/folder.entity.js';
-import type { FolderSharesRepositoryPort, ShareTargetUser } from '../domain/folders.ports.js';
+import type {
+  FolderSharesRepositoryPort,
+  PublishTargetRef,
+  ShareTargetUser,
+} from '../domain/folders.ports.js';
 
 export class PrismaFolderSharesRepository implements FolderSharesRepositoryPort {
   constructor(private readonly prisma: PrismaClient) {}
+
+  public async findActiveUserByUsername(username: string): Promise<PublishTargetRef | null> {
+    return this.prisma.user.findFirst({
+      where: { username, isActive: true },
+      select: { id: true, username: true },
+    });
+  }
 
   public async findTargetUser(userId: string): Promise<ShareTargetUser | null> {
     return this.prisma.user.findUnique({

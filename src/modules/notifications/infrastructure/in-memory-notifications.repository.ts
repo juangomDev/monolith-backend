@@ -2,6 +2,7 @@ import type { InMemoryDatabase } from '../../../infrastructure/database/in-memor
 import type {
   FormSubscriptionEntity,
   NotificationEntity,
+  NotificationFormContext,
   NotificationsRepositoryPort,
   SubscriberWithUser,
 } from '../domain/notification.entity.js';
@@ -168,5 +169,19 @@ export class InMemoryNotificationsRepository implements NotificationsRepositoryP
       });
     }
     return result;
+  }
+
+  public async resolveFormContextForEntries(
+    entryIds: string[]
+  ): Promise<Map<string, NotificationFormContext>> {
+    const map = new Map<string, NotificationFormContext>();
+    for (const entryId of entryIds) {
+      const entry = this.db.formEntries.get(entryId);
+      if (!entry) continue;
+      const form = this.db.formDefinitions.get(entry.formId);
+      if (!form) continue;
+      map.set(entryId, { formId: form.id, folderId: form.folderId });
+    }
+    return map;
   }
 }

@@ -24,4 +24,5 @@ npm run dev:memory
 - **Bandeja de formularios:** `GET /api/v1/forms/:id/entries` admite hasta `limit=200`.
 - **Tablas vivas y catálogos (`ruralidad`):** `GET /t/:short_code?format=rows&father=...&select=...&limit=5000&_ts=...` ignora `_ts` y devuelve el arreglo JSON filtrado directamente sin requerir JWT.
 - **Reportes analíticos:** `GET /api/v1/forms/reports/overview` y `GET /api/v1/forms/:id/report` devuelven `schemaVersion: 1` (solo `ADMIN` y `MANAGER`).
-- **SSE en tiempo real:** `GET /api/v1/notifications/stream` emite `event: connected` y `event: notification` (requiere JWT humano; bloquea `X-API-Key`).
+- **SSE en tiempo real:** `GET /api/v1/notifications/stream` emite `event: connected` y `event: notification` (`type: FORM_ENTRY_NEW | FORM_ENTRY_RESOLVED`, enriquecido con `formId` y `folderId`; CORS admite `Cache-Control` y `Last-Event-ID`; requiere JWT humano y bloquea `X-API-Key`).
+- **Publicación en Widget IA y Chat RAG:** `GET /api/v1/folders/:id/shares` incluye `aiManagerTarget` (`{ id, username } | null`) para permitir publicación desde `MANAGER`; `/api/v1/chat/ask` y `/api/v1/public/chat/ask` devuelven `usedAi: boolean` y admiten filtro opcional `shortCode` bajo aislamiento RBAC.

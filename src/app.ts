@@ -47,6 +47,9 @@ export async function buildApp(container: AppContainer): Promise<FastifyInstance
       'X-Refresh-Token',
       'Accept',
       'Origin',
+      // Requeridas por el cliente SSE fetch + ReadableStream (gestor-multimedia / ruralidad)
+      'Cache-Control',
+      'Last-Event-ID',
     ],
   });
 

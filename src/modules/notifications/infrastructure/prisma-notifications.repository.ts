@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import type {
   FormSubscriptionEntity,
   NotificationEntity,
+  NotificationFormContext,
   NotificationsRepositoryPort,
   SubscriberWithUser,
 } from '../domain/notification.entity.js';
@@ -126,5 +127,20 @@ export class PrismaNotificationsRepository implements NotificationsRepositoryPor
       where: { formId },
       include: { user: { select: { id: true, username: true, role: true, isActive: true } } },
     });
+  }
+
+  public async resolveFormContextForEntries(
+    entryIds: string[]
+  ): Promise<Map<string, NotificationFormContext>> {
+    const map = new Map<string, NotificationFormContext>();
+    if (entryIds.length === 0) return map;
+    const rows = await this.prisma.formEntry.findMany({
+      where: { id: { in: entryIds } },
+      select: { id: true, formId: true, form: { select: { folderId: true } } },
+    });
+    for (const row of rows) {
+      map.set(row.id, { formId: row.formId, folderId: row.form.folderId });
+    }
+    return map;
   }
 }

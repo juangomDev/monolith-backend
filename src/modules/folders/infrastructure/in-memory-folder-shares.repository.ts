@@ -1,10 +1,23 @@
 import type { FolderPermission } from '../../../core/domain/authorization/principal.js';
 import type { InMemoryDatabase } from '../../../infrastructure/database/in-memory-store.js';
 import type { FolderShareEntity, FolderShareWithUser } from '../domain/folder.entity.js';
-import type { FolderSharesRepositoryPort, ShareTargetUser } from '../domain/folders.ports.js';
+import type {
+  FolderSharesRepositoryPort,
+  PublishTargetRef,
+  ShareTargetUser,
+} from '../domain/folders.ports.js';
 
 export class InMemoryFolderSharesRepository implements FolderSharesRepositoryPort {
   constructor(private readonly db: InMemoryDatabase) {}
+
+  public async findActiveUserByUsername(username: string): Promise<PublishTargetRef | null> {
+    for (const u of this.db.users.values()) {
+      if (u.username === username && u.isActive) {
+        return { id: u.id, username: u.username };
+      }
+    }
+    return null;
+  }
 
   public async findTargetUser(userId: string): Promise<ShareTargetUser | null> {
     const u = this.db.users.get(userId);

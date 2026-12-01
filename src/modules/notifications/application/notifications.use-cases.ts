@@ -5,9 +5,16 @@ import type { IdGeneratorPort } from '../../../core/ports/system.ports.js';
 import type { FoldersRepositoryPort } from '../../folders/domain/folders.ports.js';
 import type { FormsRepositoryPort } from '../../forms/domain/form.entity.js';
 import type {
+  EnrichedNotification,
   NotificationsRepositoryPort,
   SseBroadcasterPort,
 } from '../domain/notification.entity.js';
+
+const FORM_NOTIFICATION_TYPES = new Set([
+  'FORM_ENTRY_NEW',
+  'FORM_ENTRY_CREATED',
+  'FORM_ENTRY_RESOLVED',
+]);
 
 export interface NotificationsUseCasesDeps {
   notifRepo: NotificationsRepositoryPort;
@@ -42,9 +49,29 @@ export class NotificationsUseCases {
       limit,
       unreadOnly: options.unreadOnly,
     });
+    const entryIds = Array.from(
+      new Set(
+        items
+          .filter((n) => FORM_NOTIFICATION_TYPES.has(n.type) && n.resourceId)
+          .map((n) => n.resourceId as string)
+      )
+    );
+    const contextMap =
+      entryIds.length > 0
+        ? await this.deps.notifRepo.resolveFormContextForEntries(entryIds)
+        : new Map();
+    const enriched: EnrichedNotification[] = items.map((n) => {
+      if (!FORM_NOTIFICATION_TYPES.has(n.type) || !n.resourceId) return n;
+      const ctx = contextMap.get(n.resourceId);
+      return {
+        ...n,
+        formId: ctx?.formId ?? null,
+        folderId: ctx?.folderId ?? null,
+      };
+    });
     const totalPages = Math.max(1, Math.ceil(total / limit));
     return {
-      notifications: items,
+      notifications: enriched,
       total,
       page,
       limit,
