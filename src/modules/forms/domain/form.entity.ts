@@ -8,6 +8,8 @@ export interface FieldDefinition {
   required?: boolean;
   options?: string[];
   itemSchema?: FieldDefinition[];
+  itemsSchema?: FieldDefinition[];
+  resolutionItemsSchema?: FieldDefinition[];
   fields?: FieldDefinition[];
 }
 

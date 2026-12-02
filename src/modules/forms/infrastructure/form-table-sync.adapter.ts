@@ -40,27 +40,72 @@ function buildCsvBuffer(columns: string[], rows: Record<string, unknown>[]): Buf
   return Buffer.from(lines.join('\n') + '\n', 'utf8');
 }
 
+function findRepeatableArrayField(form: FormDefinitionEntity) {
+  return (
+    form.entryFieldsSchema.find(
+      (f) =>
+        f.type === 'array' &&
+        ((Array.isArray(f.itemsSchema) && f.itemsSchema.length > 0) ||
+          (Array.isArray(f.itemSchema) && f.itemSchema.length > 0))
+    ) ?? null
+  );
+}
+
 function buildColumnsForForm(form: FormDefinitionEntity): string[] {
   const cols = new Set<string>(['entryId', 'status', 'createdAt', 'resolvedAt']);
-  for (const f of form.entryFieldsSchema) cols.add(f.name);
+  const arrayField = findRepeatableArrayField(form);
+  if (arrayField) cols.add('itemIndex');
+  for (const f of form.entryFieldsSchema) {
+    if (arrayField && f.name === arrayField.name) {
+      for (const sub of f.itemsSchema ?? f.itemSchema ?? []) cols.add(sub.name);
+      for (const sub of f.resolutionItemsSchema ?? []) cols.add(sub.name);
+    } else {
+      cols.add(f.name);
+    }
+  }
   for (const f of form.resolutionFieldsSchema) cols.add(f.name);
   return Array.from(cols);
 }
 
-function flattenEntryRow(columns: string[], entry: FormEntryEntity): Record<string, unknown> {
+function flattenEntryRows(
+  form: FormDefinitionEntity,
+  columns: string[],
+  entry: FormEntryEntity
+): Record<string, unknown>[] {
   const merged = mergeEntryAndResolutionPayload(entry.entryPayload, entry.resolutionPayload);
-  const row: Record<string, unknown> = {
+  const baseRow: Record<string, unknown> = {
     entryId: entry.id,
     status: entry.status,
     createdAt: entry.createdAt.toISOString(),
     resolvedAt: entry.resolvedAt ? entry.resolvedAt.toISOString() : null,
   };
+  const arrayField = findRepeatableArrayField(form);
+  const rawItems = arrayField ? merged[arrayField.name] : null;
+
+  if (arrayField && Array.isArray(rawItems) && rawItems.length > 0) {
+    return rawItems.map((item, idx) => {
+      const itemObj =
+        item && typeof item === 'object' && !Array.isArray(item)
+          ? (item as Record<string, unknown>)
+          : {};
+      const row: Record<string, unknown> = { ...baseRow, itemIndex: idx };
+      for (const col of columns) {
+        if (col in row) continue;
+        const val = col in itemObj ? itemObj[col] : merged[col];
+        row[col] = val !== undefined ? sanitizeFormulaCell(val) : null;
+      }
+      return row;
+    });
+  }
+
+  const row: Record<string, unknown> = { ...baseRow };
+  if (arrayField) row.itemIndex = 0;
   for (const col of columns) {
     if (col in row) continue;
     const val = merged[col];
     row[col] = val !== undefined ? sanitizeFormulaCell(val) : null;
   }
-  return row;
+  return [row];
 }
 
 export class FormTableSyncAdapter implements FormTableSyncPort {
@@ -136,7 +181,7 @@ export class FormTableSyncAdapter implements FormTableSyncPort {
 
       const entries = await this.deps.formsRepo.listAllEntriesForForm(formId);
       const columns = buildColumnsForForm(form);
-      const rows = entries.map((e) => flattenEntryRow(columns, e));
+      const rows = entries.flatMap((e) => flattenEntryRows(form, columns, e));
 
       const csvBuf = buildCsvBuffer(columns, rows);
       const gzBuf = await gzipAsync(

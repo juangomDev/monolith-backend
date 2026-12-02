@@ -23,13 +23,30 @@ export function normalizeFieldsSchema(raw: unknown): FieldDefinition[] {
         ? rawType
         : 'string';
 
+    const rawItemSchema = Array.isArray(f.itemsSchema)
+      ? f.itemsSchema
+      : Array.isArray(f.itemSchema)
+        ? f.itemSchema
+        : undefined;
+    const rawResolutionItemsSchema = Array.isArray(f.resolutionItemsSchema)
+      ? f.resolutionItemsSchema
+      : undefined;
+
     valid.push({
       name,
       ...(typeof f.label === 'string' ? { label: f.label.trim() } : {}),
       type,
       required: Boolean(f.required),
       ...(Array.isArray(f.options) ? { options: f.options.map((o) => String(o)) } : {}),
-      ...(Array.isArray(f.itemSchema) ? { itemSchema: normalizeFieldsSchema(f.itemSchema) } : {}),
+      ...(rawItemSchema
+        ? {
+            itemSchema: normalizeFieldsSchema(rawItemSchema),
+            itemsSchema: normalizeFieldsSchema(rawItemSchema),
+          }
+        : {}),
+      ...(rawResolutionItemsSchema
+        ? { resolutionItemsSchema: normalizeFieldsSchema(rawResolutionItemsSchema) }
+        : {}),
       ...(Array.isArray(f.fields) ? { fields: normalizeFieldsSchema(f.fields) } : {}),
     });
   }
@@ -171,12 +188,67 @@ export function validatePayloadAgainstSchema(
   return validateRecordStrictly(rawPayload, fields, label);
 }
 
+export function buildEffectiveResolutionSchema(
+  entryFieldsSchema: unknown,
+  resolutionFieldsSchema: unknown
+): FieldDefinition[] {
+  const resFields = normalizeFieldsSchema(resolutionFieldsSchema);
+  const existingNames = new Set(resFields.map((f) => f.name));
+  const entryFields = normalizeFieldsSchema(entryFieldsSchema);
+
+  for (const field of entryFields) {
+    if (
+      field.type === 'array' &&
+      Array.isArray(field.resolutionItemsSchema) &&
+      field.resolutionItemsSchema.length > 0 &&
+      !existingNames.has(field.name)
+    ) {
+      resFields.push({
+        name: field.name,
+        ...(field.label ? { label: field.label } : {}),
+        type: 'array',
+        required: false,
+        itemSchema: field.resolutionItemsSchema,
+        itemsSchema: field.resolutionItemsSchema,
+      });
+      existingNames.add(field.name);
+    }
+  }
+  return resFields;
+}
+
 export function mergeEntryAndResolutionPayload(
   entryPayload: Record<string, unknown> | null,
   resolutionPayload: Record<string, unknown> | null
 ): Record<string, unknown> {
-  return {
-    ...(entryPayload ?? {}),
-    ...(resolutionPayload ?? {}),
-  };
+  const entry = entryPayload ?? {};
+  const resolution = resolutionPayload ?? {};
+  const merged: Record<string, unknown> = { ...entry };
+
+  for (const [key, resVal] of Object.entries(resolution)) {
+    const entryVal = entry[key];
+    if (Array.isArray(entryVal) && Array.isArray(resVal)) {
+      merged[key] = entryVal.map((item, idx) => {
+        const resItem = resVal[idx];
+        if (
+          item &&
+          typeof item === 'object' &&
+          !Array.isArray(item) &&
+          resItem &&
+          typeof resItem === 'object' &&
+          !Array.isArray(resItem)
+        ) {
+          return {
+            ...(item as Record<string, unknown>),
+            ...(resItem as Record<string, unknown>),
+          };
+        }
+        return resItem !== undefined ? resItem : item;
+      });
+    } else {
+      merged[key] = resVal;
+    }
+  }
+
+  return merged;
 }

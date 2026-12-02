@@ -13,6 +13,7 @@ import type {
   WebhookDispatcherPort,
 } from '../domain/form.entity.js';
 import {
+  buildEffectiveResolutionSchema,
   mergeEntryAndResolutionPayload,
   validatePayloadAgainstSchema,
 } from '../domain/form-payload.validator.js';
@@ -163,9 +164,13 @@ export class FormsEntriesUseCases {
         );
       }
 
+      const effectiveResolutionSchema = buildEffectiveResolutionSchema(
+        existing.form.entryFieldsSchema,
+        existing.form.resolutionFieldsSchema
+      );
       const sanitizedResolution = validatePayloadAgainstSchema(
         input.resolutionPayload ?? {},
-        existing.form.resolutionFieldsSchema,
+        effectiveResolutionSchema,
         'resolutionPayload'
       );
       const updated = await this.deps.formsRepo.resolveEntryAtomic(
