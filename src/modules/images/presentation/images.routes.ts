@@ -54,7 +54,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.get(
-    '/api/v1/images',
+    '/images',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Listar imágenes visibles paginadas', security: sec },
@@ -67,7 +67,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.post(
-    '/api/v1/images',
+    '/images',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Subir nueva imagen multipart', security: sec },
@@ -94,7 +94,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.patch(
-    '/api/v1/images/:id',
+    '/images/:id',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Renombrar imagen', security: sec },
@@ -113,7 +113,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.patch(
-    '/api/v1/images/:id/metadata',
+    '/images/:id/metadata',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Actualizar metadatos de imagen', security: sec },
@@ -132,7 +132,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.put(
-    '/api/v1/images/:id',
+    '/images/:id',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Reemplazar archivo de imagen (Hot-Swap)', security: sec },
@@ -159,7 +159,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.delete(
-    '/api/v1/images/:id',
+    '/images/:id',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Eliminar imagen', security: sec },
@@ -172,7 +172,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.post(
-    '/api/v1/images/bulk-delete',
+    '/images/bulk-delete',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Eliminación masiva de imágenes (máx. 50)', security: sec },
@@ -185,7 +185,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   );
 
   app.post(
-    '/api/v1/images/bulk-move',
+    '/images/bulk-move',
     {
       preHandler: auth,
       schema: { tags: ['Images'], summary: 'Movimiento masivo de imágenes (máx. 50)', security: sec },

@@ -117,7 +117,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
 
     const loginRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/login',
+      url: '/auth/login',
       payload: { username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD },
     });
     assert.strictEqual(loginRes.statusCode, 200);
@@ -127,7 +127,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // Primera rotación: rt1 -> rt2
     const r1 = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/refresh',
+      url: '/auth/refresh',
       headers: { cookie: `refreshToken=${rt1}` },
     });
     assert.strictEqual(r1.statusCode, 200);
@@ -138,7 +138,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     clock.advanceMs(3_000);
     const rRace = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/refresh',
+      url: '/auth/refresh',
       headers: { cookie: `refreshToken=${rt1}` },
     });
     assert.strictEqual(rRace.statusCode, 200);
@@ -148,7 +148,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     clock.advanceMs(15_000);
     const rReuse = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/refresh',
+      url: '/auth/refresh',
       headers: { cookie: `refreshToken=${rt1}` },
     });
     assert.strictEqual(rReuse.statusCode, 401);
@@ -158,7 +158,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // Ahora incluso rt2 (de la misma familia comprometida) es rechazado
     const rAfterRevoke = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/refresh',
+      url: '/auth/refresh',
       headers: { cookie: `refreshToken=${rt2}` },
     });
     assert.strictEqual(rAfterRevoke.statusCode, 401);
@@ -169,12 +169,12 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
   it('logout rechaza tokens revocados/ausentes y revoca correctamente sesiones válidas', async () => {
     const { app, env } = await setup();
 
-    const noAuth = await app.inject({ method: 'POST', url: '/api/v1/auth/logout' });
+    const noAuth = await app.inject({ method: 'POST', url: '/auth/logout' });
     assert.strictEqual(noAuth.statusCode, 401);
 
     const loginRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/login',
+      url: '/auth/login',
       payload: { username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD },
     });
     const accessToken = loginRes.json().token as string;
@@ -182,7 +182,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // Bearer-only logout incrementa tokenVersion
     const logoutRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/logout',
+      url: '/auth/logout',
       headers: { authorization: `Bearer ${accessToken}` },
     });
     assert.strictEqual(logoutRes.statusCode, 200);
@@ -190,14 +190,14 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // Reutilizar el mismo Bearer en /auth/me o /auth/logout debe fallar con 401
     const meAfter = await app.inject({
       method: 'GET',
-      url: '/api/v1/auth/me',
+      url: '/auth/me',
       headers: { authorization: `Bearer ${accessToken}` },
     });
     assert.strictEqual(meAfter.statusCode, 401);
 
     const secondLogout = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/logout',
+      url: '/auth/logout',
       headers: { authorization: `Bearer ${accessToken}` },
     });
     assert.strictEqual(secondLogout.statusCode, 401);
@@ -210,7 +210,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
 
     const loginAdmin = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/login',
+      url: '/auth/login',
       payload: { username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD },
     });
     const adminToken = loginAdmin.json().token as string;
@@ -219,7 +219,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // ADMIN no puede resetear su propia contraseña sin currentPassword
     const selfReset = await app.inject({
       method: 'PATCH',
-      url: `/api/v1/users/${adminId}/password`,
+      url: `/users/${adminId}/password`,
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { newPassword: 'NewPassword99!' },
     });
@@ -228,7 +228,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // ADMIN crea MANAGER -> crea automáticamente carpeta raíz privada
     const createMgr = await app.inject({
       method: 'POST',
-      url: '/api/v1/users',
+      url: '/users',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { username: 'mgr_norte', password: 'Password123!', role: 'MANAGER' },
     });
@@ -263,14 +263,14 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // MANAGER puede crear COLLABORATOR pero NO otro MANAGER
     const loginMgr = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/login',
+      url: '/auth/login',
       payload: { username: 'mgr_norte', password: 'Password123!' },
     });
     const mgrToken = loginMgr.json().token as string;
 
     const badMgrCreate = await app.inject({
       method: 'POST',
-      url: '/api/v1/users',
+      url: '/users',
       headers: { authorization: `Bearer ${mgrToken}` },
       payload: { username: 'mgr_clone', password: 'Password123!', role: 'MANAGER' },
     });
@@ -278,7 +278,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
 
     const collabCreate = await app.inject({
       method: 'POST',
-      url: '/api/v1/users',
+      url: '/users',
       headers: { authorization: `Bearer ${mgrToken}` },
       payload: { username: 'collab_1', password: 'Password123!' },
     });
@@ -288,7 +288,7 @@ describe('Module: users (Auth Rotation, Multi-tab Grace, RBAC y Cascade Cleanup)
     // ADMIN elimina MANAGER -> borra usuario, carpetas y archivos del disco (principal + miniatura)
     const delMgr = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/users/${mgrId}`,
+      url: `/users/${mgrId}`,
       headers: { authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(delMgr.statusCode, 200);

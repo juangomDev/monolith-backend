@@ -22,7 +22,13 @@ export interface AuthUseCasesDeps {
 export interface AuthSessionResult {
   token: string;
   refreshToken?: string;
-  user: { id: string; username: string; role: 'ADMIN' | 'MANAGER' | 'COLLABORATOR'; tokenVersion: number };
+  user: {
+    id: string;
+    username: string;
+    role: 'ADMIN' | 'MANAGER' | 'COLLABORATOR';
+    tokenVersion: number;
+    profile: Record<string, unknown> | null;
+  };
 }
 
 export class AuthUseCases {
@@ -43,6 +49,7 @@ export class AuthUseCases {
         username: user.username,
         role: user.role,
         tokenVersion: user.tokenVersion,
+        profile: user.profile,
       },
     };
   }

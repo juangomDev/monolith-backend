@@ -197,7 +197,7 @@ export class UsersUseCases {
     }
     if (caller.id === targetUserId) {
       throw AppError.badRequest(
-        'Para cambiar tu propia contraseña utiliza PATCH /api/v1/auth/password con tu contraseña actual.',
+        'Para cambiar tu propia contraseña utiliza PATCH /auth/password con tu contraseña actual.',
         'CANNOT_RESET_SELF_PASSWORD'
       );
     }

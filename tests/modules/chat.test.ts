@@ -153,7 +153,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     // Pregunta > 250 caracteres -> 400
     const tooLong = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/chat/ask',
+      url: '/public/chat/ask',
       payload: { question: 'a'.repeat(251) },
     });
     assert.strictEqual(tooLong.statusCode, 400);
@@ -161,7 +161,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     // 1er intento: LLM falla -> usa fallback extractivo real Y NO CACHEA el error
     const res1 = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/chat/ask',
+      url: '/public/chat/ask',
       payload: { question: 'Que cubre el subsidio rural?' },
     });
     assert.strictEqual(res1.statusCode, 200);
@@ -172,7 +172,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     // 2do intento: como el fallo NO se cacheó, vuelve a intentar LLM y ahora obtiene respuesta LLM y la cachea
     const res2 = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/chat/ask',
+      url: '/public/chat/ask',
       payload: { question: 'Que cubre el subsidio rural?' },
     });
     assert.strictEqual(res2.statusCode, 200);
@@ -183,7 +183,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     // 3er intento: responde desde caché sin llamar LLM preservando usedAi
     const res3 = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/chat/ask',
+      url: '/public/chat/ask',
       payload: { question: 'Que cubre el subsidio rural?' },
     });
     assert.strictEqual(res3.json().cached, true);
@@ -251,7 +251,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
 
     const byCodeA = await app.inject({
       method: 'POST',
-      url: '/api/v1/chat/ask',
+      url: '/chat/ask',
       headers: { authorization: `Bearer ${tokenA}` },
       payload: { question: 'Que dice del presupuesto confidencial?', shortCode: 'PdfPriv999' },
     });
@@ -262,7 +262,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     // Manager B intenta acceder al shortCode privado de A -> bloqueado por RBAC
     const byCodeB = await app.inject({
       method: 'POST',
-      url: '/api/v1/chat/ask',
+      url: '/chat/ask',
       headers: { authorization: `Bearer ${tokenB}` },
       payload: { question: 'Que dice del presupuesto confidencial?', shortCode: 'PdfPriv999' },
     });
@@ -274,7 +274,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     // shortCode inexistente dentro del espacio -> foundInSystem: false aunque existan otros docs
     const missCode = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/chat/ask',
+      url: '/public/chat/ask',
       payload: { question: 'Que cubre el subsidio rural?', shortCode: 'NoExiste123' },
     });
     assert.strictEqual(missCode.statusCode, 200);
@@ -286,7 +286,7 @@ describe('Module: chat (RAG Tabular/PDF Seguro, Sin Stack Overflow, Fallback Ext
     eventBus.emit('pdf.mutated', { pdfId, folderId: aiPdfFolderId });
     await app.inject({
       method: 'POST',
-      url: '/api/v1/public/chat/ask',
+      url: '/public/chat/ask',
       payload: { question: 'Que cubre el subsidio rural?' },
     });
     assert.strictEqual(llmCalls, callsBeforeInvalidation + 1);

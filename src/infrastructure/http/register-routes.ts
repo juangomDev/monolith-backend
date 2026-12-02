@@ -21,6 +21,7 @@ export function registerAllRoutes(app: FastifyInstance, container: AppContainer)
   registerUsersRoutes(app, {
     authUseCases: useCases.auth,
     usersUseCases: useCases.users,
+    userProfileUseCases: useCases.userProfile,
     authHooks,
     env,
   });

@@ -68,7 +68,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     // 2. Login ADMIN y creación de dos MANAGERS independientes (Alpha y Beta)
     const loginAdmin = await app.inject({
       method: 'POST',
-      url: '/api/v1/auth/login',
+      url: '/auth/login',
       payload: { username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD },
     });
     assert.strictEqual(loginAdmin.statusCode, 200);
@@ -76,7 +76,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
 
     const createAlpha = await app.inject({
       method: 'POST',
-      url: '/api/v1/users',
+      url: '/users',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { username: 'mgr_alpha', password: 'Password123!', role: 'MANAGER' },
     });
@@ -84,7 +84,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
 
     const createBeta = await app.inject({
       method: 'POST',
-      url: '/api/v1/users',
+      url: '/users',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { username: 'mgr_beta', password: 'Password123!', role: 'MANAGER' },
     });
@@ -93,7 +93,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     const alphaToken = (
       await app.inject({
         method: 'POST',
-        url: '/api/v1/auth/login',
+        url: '/auth/login',
         payload: { username: 'mgr_alpha', password: 'Password123!' },
       })
     ).json().token as string;
@@ -101,7 +101,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     const betaToken = (
       await app.inject({
         method: 'POST',
-        url: '/api/v1/auth/login',
+        url: '/auth/login',
         payload: { username: 'mgr_beta', password: 'Password123!' },
       })
     ).json().token as string;
@@ -110,7 +110,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     const alphaImgFolder = (
       await app.inject({
         method: 'POST',
-        url: '/api/v1/folders',
+        url: '/folders',
         headers: { authorization: `Bearer ${alphaToken}` },
         payload: { name: 'Alpha Fotos', type: 'IMAGE', isPrivate: false },
       })
@@ -119,7 +119,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     const pngForm = buildMultipart('alpha.png', 'image/png', REAL_1X1_PNG);
     const upImg = await app.inject({
       method: 'POST',
-      url: `/api/v1/images?folderId=${alphaImgFolder.id}`,
+      url: `/images?folderId=${alphaImgFolder.id}`,
       headers: { ...pngForm.headers, authorization: `Bearer ${alphaToken}` },
       payload: pngForm.payload,
     });
@@ -129,7 +129,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     const betaFolders = (
       await app.inject({
         method: 'GET',
-        url: '/api/v1/folders',
+        url: '/folders',
         headers: { authorization: `Bearer ${betaToken}` },
       })
     ).json().folders;
@@ -138,7 +138,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     const betaImages = (
       await app.inject({
         method: 'GET',
-        url: '/api/v1/images',
+        url: '/images',
         headers: { authorization: `Bearer ${betaToken}` },
       })
     ).json().images;
@@ -147,7 +147,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     // 5. Contrato ruralidad: X-API-Key crea carpeta TABLE + formulario + envío público + consulta /t/:code?format=rows&_ts=
     const ruralFolder = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { 'x-api-key': DEV_TEST_API_KEY },
       payload: { name: 'Ruralidad', type: 'TABLE', isPrivate: false },
     });
@@ -156,7 +156,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
 
     const ruralForm = await app.inject({
       method: 'POST',
-      url: '/api/v1/forms',
+      url: '/forms',
       headers: { 'x-api-key': DEV_TEST_API_KEY },
       payload: {
         slug: 'ruralidad-e2e',
@@ -175,7 +175,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
 
     const pubSubmit = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/forms/ruralidad-e2e/entries',
+      url: '/public/forms/ruralidad-e2e/entries',
       payload: { estado: 'Barinas', hectareas: 12.5 },
     });
     assert.strictEqual(pubSubmit.statusCode, 201);
@@ -192,7 +192,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     assert.strictEqual(rows[0].hectareas, 12.5);
 
     // 6. X-API-Key sigue bloqueada en gobernanza y personal (S-02)
-    for (const url of ['/api/v1/api-keys', '/api/v1/audit-logs', '/api/v1/notifications']) {
+    for (const url of ['/api-keys', '/audit-logs', '/notifications']) {
       const blocked = await app.inject({
         method: 'GET',
         url,
@@ -204,7 +204,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
     // 7. Reporte analítico y stats para ADMIN
     const reportRes = await app.inject({
       method: 'GET',
-      url: `/api/v1/forms/${formData.id}/report`,
+      url: `/forms/${formData.id}/report`,
       headers: { authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(reportRes.statusCode, 200);
@@ -212,7 +212,7 @@ describe('E2E Full App: Composition Root, OpenAPI 3.1, Aislamiento Multi-Manager
 
     const statsRes = await app.inject({
       method: 'GET',
-      url: '/api/v1/stats/storage',
+      url: '/stats/storage',
       headers: { authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(statsRes.statusCode, 200);

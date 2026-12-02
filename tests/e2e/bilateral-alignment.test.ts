@@ -33,7 +33,7 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
 
     const res = await app.inject({
       method: 'OPTIONS',
-      url: '/api/v1/notifications/stream',
+      url: '/notifications/stream',
       headers: {
         origin: 'http://localhost:5173',
         'access-control-request-method': 'GET',
@@ -52,7 +52,7 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
   });
 
   async function login(app: Awaited<ReturnType<typeof bootFullApp>>['app'], username: string, password: string) {
-    const res = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username, password } });
+    const res = await app.inject({ method: 'POST', url: '/auth/login', payload: { username, password } });
     assert.strictEqual(res.statusCode, 200, `login ${username}: ${res.body}`);
     return res.json().token as string;
   }
@@ -60,7 +60,7 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
   async function createManager(app: Awaited<ReturnType<typeof bootFullApp>>['app'], adminToken: string, username: string) {
     const res = await app.inject({
       method: 'POST',
-      url: '/api/v1/users',
+      url: '/users',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { username, password: 'Password123!', role: 'MANAGER' },
     });
@@ -77,18 +77,18 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
     const folder = (
       await app.inject({
         method: 'POST',
-        url: '/api/v1/folders',
+        url: '/folders',
         headers: auth,
         payload: { name: 'Manuales', type: 'PDF', isPrivate: true },
       })
     ).json().folder;
 
     // El MANAGER no ve a ai_manager en su directorio de usuarios
-    const users = (await app.inject({ method: 'GET', url: '/api/v1/users', headers: auth })).json();
+    const users = (await app.inject({ method: 'GET', url: '/users', headers: auth })).json();
     const userList = (users.users ?? users.data ?? []) as Array<{ username: string }>;
     assert.strictEqual(userList.some((u) => u.username === env.AI_MANAGER_USERNAME), false);
 
-    const sharesRes = await app.inject({ method: 'GET', url: `/api/v1/folders/${folder.id}/shares`, headers: auth });
+    const sharesRes = await app.inject({ method: 'GET', url: `/folders/${folder.id}/shares`, headers: auth });
     assert.strictEqual(sharesRes.statusCode, 200);
     const body = sharesRes.json();
     assert.deepStrictEqual(body.shares, []);
@@ -99,13 +99,13 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
     // Publica con un clic en el Widget IA (READ) y aparece en la lista de shares
     const publish = await app.inject({
       method: 'POST',
-      url: `/api/v1/folders/${folder.id}/shares`,
+      url: `/folders/${folder.id}/shares`,
       headers: auth,
       payload: { userId: body.aiManagerTarget.id, permission: 'READ' },
     });
     assert.strictEqual(publish.statusCode, 201, publish.body);
 
-    const after = (await app.inject({ method: 'GET', url: `/api/v1/folders/${folder.id}/shares`, headers: auth })).json();
+    const after = (await app.inject({ method: 'GET', url: `/folders/${folder.id}/shares`, headers: auth })).json();
     assert.strictEqual(after.shares.length, 1);
     assert.strictEqual(after.shares[0].user.username, env.AI_MANAGER_USERNAME);
 
@@ -121,7 +121,7 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
     const folder = (
       await app.inject({
         method: 'POST',
-        url: '/api/v1/folders',
+        url: '/folders',
         headers: auth,
         payload: { name: 'Solicitudes', type: 'TABLE', isPrivate: true },
       })
@@ -129,7 +129,7 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
 
     const form = await app.inject({
       method: 'POST',
-      url: '/api/v1/forms',
+      url: '/forms',
       headers: auth,
       payload: {
         slug: 'solicitud-bilateral',
@@ -144,7 +144,7 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
 
     const sub = await app.inject({
       method: 'POST',
-      url: `/api/v1/forms/${formId}/subscribe`,
+      url: `/forms/${formId}/subscribe`,
       headers: auth,
       payload: { notifyOnNewEntry: true, notifyOnResolution: true },
     });
@@ -152,18 +152,18 @@ describe('E2E Alineación bilateral con gestor-multimedia v3', () => {
 
     const submit = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/forms/solicitud-bilateral/entries',
+      url: '/public/forms/solicitud-bilateral/entries',
       payload: { estado: 'Lara' },
     });
     assert.strictEqual(submit.statusCode, 201, submit.body);
     await new Promise((r) => setTimeout(r, 30));
 
     const entries = (
-      await app.inject({ method: 'GET', url: `/api/v1/forms/${formId}/entries`, headers: auth })
+      await app.inject({ method: 'GET', url: `/forms/${formId}/entries`, headers: auth })
     ).json().entries as Array<{ id: string }>;
     assert.strictEqual(entries.length, 1);
 
-    const list = await app.inject({ method: 'GET', url: '/api/v1/notifications', headers: auth });
+    const list = await app.inject({ method: 'GET', url: '/notifications', headers: auth });
     assert.strictEqual(list.statusCode, 200);
     const [notif] = list.json().notifications;
     assert.strictEqual(notif.type, 'FORM_ENTRY_NEW');

@@ -184,7 +184,7 @@ export class PrismaFormsRepository implements FormsRepositoryPort {
         entryPayload: input.entryPayload as Prisma.InputJsonValue,
         status: input.status,
       },
-      include: { resolvedBy: { select: { id: true, username: true } } },
+      include: { resolvedBy: { select: { id: true, username: true, profile: true } } },
     });
     return mapEntry(row);
   }
@@ -197,7 +197,7 @@ export class PrismaFormsRepository implements FormsRepositoryPort {
     const row = await db.formEntry.findUnique({
       where: { id },
       include: {
-        resolvedBy: { select: { id: true, username: true } },
+        resolvedBy: { select: { id: true, username: true, profile: true } },
         form: { include: FORM_INCLUDE },
       },
     });
@@ -228,7 +228,7 @@ export class PrismaFormsRepository implements FormsRepositoryPort {
     const [rows, total] = await Promise.all([
       this.prisma.formEntry.findMany({
         where,
-        include: { resolvedBy: { select: { id: true, username: true } } },
+        include: { resolvedBy: { select: { id: true, username: true, profile: true } } },
         orderBy: { createdAt: 'desc' },
         ...(skip !== undefined ? { skip } : {}),
         ...(filter.limit !== undefined ? { take: filter.limit } : {}),
@@ -242,7 +242,7 @@ export class PrismaFormsRepository implements FormsRepositoryPort {
   public async listAllEntriesForForm(formId: string): Promise<FormEntryEntity[]> {
     const rows = await this.prisma.formEntry.findMany({
       where: { formId },
-      include: { resolvedBy: { select: { id: true, username: true } } },
+      include: { resolvedBy: { select: { id: true, username: true, profile: true } } },
       orderBy: { createdAt: 'asc' },
     });
     return rows.map(mapEntry);
@@ -252,7 +252,7 @@ export class PrismaFormsRepository implements FormsRepositoryPort {
     if (formIds.length === 0) return [];
     const rows = await this.prisma.formEntry.findMany({
       where: { formId: { in: formIds } },
-      include: { resolvedBy: { select: { id: true, username: true } } },
+      include: { resolvedBy: { select: { id: true, username: true, profile: true } } },
     });
     return rows.map(mapEntry);
   }
@@ -281,7 +281,7 @@ export class PrismaFormsRepository implements FormsRepositoryPort {
 
     const fresh = await db.formEntry.findUnique({
       where: { id },
-      include: { resolvedBy: { select: { id: true, username: true } } },
+      include: { resolvedBy: { select: { id: true, username: true, profile: true } } },
     });
     return fresh ? mapEntry(fresh) : null;
   }

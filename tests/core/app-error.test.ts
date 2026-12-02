@@ -18,7 +18,7 @@ describe('Core Domain: AppError y ProblemDetails RFC 7807', () => {
 
   it('usa INTERNAL_ERROR como código por defecto y serializa RFC 7807', () => {
     const err = new AppError(500, 'Fallo interno');
-    const problem = err.toProblemDetails('/api/v1/folders');
+    const problem = err.toProblemDetails('/folders');
 
     assert.deepStrictEqual(problem, {
       type: 'https://httpstatuses.com/500',
@@ -26,7 +26,7 @@ describe('Core Domain: AppError y ProblemDetails RFC 7807', () => {
       status: 500,
       detail: 'Fallo interno',
       code: 'INTERNAL_ERROR',
-      instance: '/api/v1/folders',
+      instance: '/folders',
       invalidParams: undefined,
     });
   });

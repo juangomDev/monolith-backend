@@ -20,6 +20,7 @@ export interface UpdateUserRepoInput {
   passwordHash?: string;
   isActive?: boolean;
   role?: UserRole;
+  profile?: Record<string, unknown> | null;
 }
 
 export interface UsersRepositoryPort {

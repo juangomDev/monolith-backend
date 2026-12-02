@@ -57,7 +57,13 @@ export class InMemoryFormsRepository implements FormsRepositoryPort {
       status: rec.status,
       resolutionPayload: rec.resolutionPayload ? structuredClone(rec.resolutionPayload) : null,
       resolvedById: rec.resolvedById,
-      resolvedBy: resolver ? { id: resolver.id, username: resolver.username } : null,
+      resolvedBy: resolver
+        ? {
+            id: resolver.id,
+            username: resolver.username,
+            profile: resolver.profile ? structuredClone(resolver.profile) : null,
+          }
+        : null,
       resolvedAt: rec.resolvedAt,
       createdAt: rec.createdAt,
       updatedAt: rec.updatedAt,

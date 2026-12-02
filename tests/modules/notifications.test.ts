@@ -130,7 +130,7 @@ describe('Module: notifications (Poda de Suscripciones al Revocar Share, Bloqueo
     // API_KEY bloqueada con 403 en notificaciones personales
     const keyRes = await app.inject({
       method: 'GET',
-      url: '/api/v1/notifications',
+      url: '/notifications',
       headers: { 'x-api-key': DEV_TEST_API_KEY },
     });
     assert.strictEqual(keyRes.statusCode, 403);
@@ -138,7 +138,7 @@ describe('Module: notifications (Poda de Suscripciones al Revocar Share, Bloqueo
     // Collab se suscribe al formulario -> 200
     const subRes = await app.inject({
       method: 'POST',
-      url: `/api/v1/forms/${formId}/subscribe`,
+      url: `/forms/${formId}/subscribe`,
       headers: { authorization: `Bearer ${collabToken}` },
       payload: { notifyOnNewEntry: true, notifyOnResolution: true },
     });
@@ -158,7 +158,7 @@ describe('Module: notifications (Poda de Suscripciones al Revocar Share, Bloqueo
 
     const unread1 = await app.inject({
       method: 'GET',
-      url: '/api/v1/notifications/unread-count',
+      url: '/notifications/unread-count',
       headers: { authorization: `Bearer ${collabToken}` },
     });
     assert.strictEqual(unread1.json().unreadCount, 1);
@@ -181,7 +181,7 @@ describe('Module: notifications (Poda de Suscripciones al Revocar Share, Bloqueo
 
     const unread2 = await app.inject({
       method: 'GET',
-      url: '/api/v1/notifications/unread-count',
+      url: '/notifications/unread-count',
       headers: { authorization: `Bearer ${collabToken}` },
     });
     assert.strictEqual(unread2.json().unreadCount, 1);
@@ -189,7 +189,7 @@ describe('Module: notifications (Poda de Suscripciones al Revocar Share, Bloqueo
     // DELETE /subscribe sigue funcionando incluso sin acceso a la carpeta
     const unsub = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/forms/${formId}/subscribe`,
+      url: `/forms/${formId}/subscribe`,
       headers: { authorization: `Bearer ${collabToken}` },
     });
     assert.strictEqual(unsub.statusCode, 200);

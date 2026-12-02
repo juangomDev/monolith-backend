@@ -17,7 +17,7 @@ export function registerFormsReportRoutes(
   const sec: ReadonlyArray<Record<string, readonly string[]>> = [{ bearerAuth: [] }, { apiKeyAuth: [] }];
 
   app.get(
-    '/api/v1/forms/reports/overview',
+    '/forms/reports/overview',
     {
       preHandler: auth,
       schema: {
@@ -34,7 +34,7 @@ export function registerFormsReportRoutes(
   );
 
   app.get(
-    '/api/v1/forms/:id/report',
+    '/forms/:id/report',
     {
       preHandler: auth,
       schema: {

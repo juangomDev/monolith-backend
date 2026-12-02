@@ -100,6 +100,7 @@ model User {
   role         Role           @default(MANAGER)
   tokenVersion Int            @default(0) @map("token_version")
   isActive     Boolean        @default(true) @map("is_active")
+  profile      Json?          @map("profile") @db.JsonB
   createdById  String?        @map("created_by_id") @db.Uuid
   createdBy    User?          @relation("CreatedUsers", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime       @default(now()) @map("created_at")
@@ -146,6 +147,7 @@ enum FolderType {
 
 enum FolderPermission {
   READ
+  RESOLVE
   EDIT
 }
 

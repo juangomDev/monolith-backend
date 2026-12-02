@@ -91,18 +91,18 @@ describe('Module: audit (P-08 Aislamiento Cross-Tenant de MANAGER, Bloqueo API_K
 
     // API_KEY y COLLABORATOR bloqueados con 403
     assert.strictEqual(
-      (await app.inject({ method: 'GET', url: '/api/v1/audit-logs', headers: { 'x-api-key': DEV_TEST_API_KEY } })).statusCode,
+      (await app.inject({ method: 'GET', url: '/audit-logs', headers: { 'x-api-key': DEV_TEST_API_KEY } })).statusCode,
       403
     );
     assert.strictEqual(
-      (await app.inject({ method: 'GET', url: '/api/v1/audit-logs', headers: { authorization: `Bearer ${collabToken}` } })).statusCode,
+      (await app.inject({ method: 'GET', url: '/audit-logs', headers: { authorization: `Bearer ${collabToken}` } })).statusCode,
       403
     );
 
     // P-08: MANAGER A solo ve el log de folderAId, JAMÁS el de folderBId
     const resA = await app.inject({
       method: 'GET',
-      url: '/api/v1/audit-logs',
+      url: '/audit-logs',
       headers: { authorization: `Bearer ${mgrAToken}` },
     });
     assert.strictEqual(resA.statusCode, 200);
@@ -112,7 +112,7 @@ describe('Module: audit (P-08 Aislamiento Cross-Tenant de MANAGER, Bloqueo API_K
     // Exportación CSV sanitiza fórmulas
     const expRes = await app.inject({
       method: 'GET',
-      url: '/api/v1/audit-logs/export?format=csv',
+      url: '/audit-logs/export?format=csv',
       headers: { authorization: `Bearer ${mgrAToken}` },
     });
     assert.strictEqual(expRes.statusCode, 200);

@@ -156,7 +156,7 @@ describe('Module: pdfs (Validación de Permisos Pre-Parseo, Doble Artefacto, Hot
     const blockedForm = buildMultipart('intruso.pdf', validPdf);
     const blockedRes = await app.inject({
       method: 'POST',
-      url: `/api/v1/pdfs?folderId=${adminPdfFolderId}`,
+      url: `/pdfs?folderId=${adminPdfFolderId}`,
       headers: { ...blockedForm.headers, authorization: `Bearer ${mgrToken}` },
       payload: blockedForm.payload,
     });
@@ -167,7 +167,7 @@ describe('Module: pdfs (Validación de Permisos Pre-Parseo, Doble Artefacto, Hot
     const okForm = buildMultipart('manual.pdf', validPdf);
     const upRes = await app.inject({
       method: 'POST',
-      url: `/api/v1/pdfs?folderId=${adminPdfFolderId}`,
+      url: `/pdfs?folderId=${adminPdfFolderId}`,
       headers: { ...okForm.headers, authorization: `Bearer ${adminToken}` },
       payload: okForm.payload,
     });
@@ -191,14 +191,14 @@ describe('Module: pdfs (Validación de Permisos Pre-Parseo, Doble Artefacto, Hot
     // Metadata manual se preserva tras Hot-Swap (PUT)
     await app.inject({
       method: 'PATCH',
-      url: `/api/v1/pdfs/${pdf.id}/metadata`,
+      url: `/pdfs/${pdf.id}/metadata`,
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { title: 'Manual Corporativo Editado', tags: ['iso'] },
     });
     const swapForm = buildMultipart('manual_v2.pdf', validPdf);
     const swapRes = await app.inject({
       method: 'PUT',
-      url: `/api/v1/pdfs/${pdf.id}`,
+      url: `/pdfs/${pdf.id}`,
       headers: { ...swapForm.headers, authorization: `Bearer ${adminToken}` },
       payload: swapForm.payload,
     });
@@ -208,7 +208,7 @@ describe('Module: pdfs (Validación de Permisos Pre-Parseo, Doble Artefacto, Hot
     // Eliminar borra .pdf y .text.json.gz
     const delRes = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/pdfs/${pdf.id}`,
+      url: `/pdfs/${pdf.id}`,
       headers: { authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(delRes.statusCode, 200);

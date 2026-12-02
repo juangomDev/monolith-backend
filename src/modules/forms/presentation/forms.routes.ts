@@ -29,7 +29,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   const sec: ReadonlyArray<Record<string, readonly string[]>> = [{ bearerAuth: [] }, { apiKeyAuth: [] }];
 
   app.post(
-    '/api/v1/public/forms/:slug/entries',
+    '/public/forms/:slug/entries',
     {
       config: { rateLimit: { max: 60, timeWindow: 60_000 } },
       schema: { tags: ['Forms'], summary: 'Envío público de solicitud a un formulario' },
@@ -46,7 +46,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.post(
-    '/api/v1/forms',
+    '/forms',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Crear definición de formulario con tabla viva', security: sec },
@@ -59,7 +59,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.get(
-    '/api/v1/forms',
+    '/forms',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Listar formularios visibles', security: sec },
@@ -77,7 +77,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   });
 
   app.get(
-    '/api/v1/forms/entries/:id',
+    '/forms/entries/:id',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Detalle de una entrada de formulario', security: sec },
@@ -90,7 +90,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.delete(
-    '/api/v1/forms/entries/:id',
+    '/forms/entries/:id',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Eliminar entrada de formulario', security: sec },
@@ -107,7 +107,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.patch(
-    '/api/v1/forms/entries/:id/resolve',
+    '/forms/entries/:id/resolve',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Resolución única atómica (Write-Once)', security: sec },
@@ -126,7 +126,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.post(
-    '/api/v1/forms/entries/:id/dispatch',
+    '/forms/entries/:id/dispatch',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Despachar webhook externo para una entrada (requiere EDIT)', security: sec },
@@ -143,7 +143,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.get(
-    '/api/v1/forms/:id',
+    '/forms/:id',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Obtener formulario por UUID o slug', security: sec },
@@ -156,7 +156,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.patch(
-    '/api/v1/forms/:id',
+    '/forms/:id',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Actualizar configuración de formulario', security: sec },
@@ -175,7 +175,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.delete(
-    '/api/v1/forms/:id',
+    '/forms/:id',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Eliminar formulario y tabla vinculada', security: sec },
@@ -192,7 +192,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.get(
-    '/api/v1/forms/:id/entries',
+    '/forms/:id/entries',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Listar entradas de un formulario (máx. 200)', security: sec },
@@ -206,7 +206,7 @@ export function registerFormsRoutes(app: FastifyInstance, deps: FormsRoutesDeps)
   );
 
   app.get(
-    '/api/v1/forms/:id/export',
+    '/forms/:id/export',
     {
       preHandler: auth,
       schema: { tags: ['Forms'], summary: 'Exportar entradas de formulario (CSV o XLSX)', security: sec },

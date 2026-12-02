@@ -119,7 +119,7 @@ describe('Module: tables (Parsers Strategy, _ts ignorado, Números Negativos, An
 
     const upRes = await app.inject({
       method: 'POST',
-      url: `/api/v1/tables?folderId=${tableFolderId}`,
+      url: `/tables?folderId=${tableFolderId}`,
       headers: { ...form.headers, authorization: `Bearer ${adminToken}` },
       payload: form.payload,
     });
@@ -143,7 +143,7 @@ describe('Module: tables (Parsers Strategy, _ts ignorado, Números Negativos, An
     // Actualizar metadata manual y hacer Hot-Swap -> metadata manual debe preservarse
     await app.inject({
       method: 'PATCH',
-      url: `/api/v1/tables/${tbl.id}/metadata`,
+      url: `/tables/${tbl.id}/metadata`,
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { title: 'Catálogo Oficial', description: 'División territorial' },
     });
@@ -154,7 +154,7 @@ describe('Module: tables (Parsers Strategy, _ts ignorado, Números Negativos, An
     const swapForm = buildMultipart('nuevo.json', 'application/json', swapJson);
     const swapRes = await app.inject({
       method: 'PUT',
-      url: `/api/v1/tables/${tbl.id}`,
+      url: `/tables/${tbl.id}`,
       headers: { ...swapForm.headers, authorization: `Bearer ${adminToken}` },
       payload: swapForm.payload,
     });

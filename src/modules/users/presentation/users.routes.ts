@@ -5,6 +5,7 @@ import { AppError } from '../../../core/domain/errors/app-error.js';
 import type { AuthHooks } from '../../../infrastructure/http/auth.hooks.js';
 import { normalizeQueryBoolean, parseOrThrow } from '../../../infrastructure/http/validation.js';
 import type { AuthUseCases } from '../application/auth.use-cases.js';
+import type { UserProfileUseCases } from '../application/user-profile.use-cases.js';
 import type { UsersUseCases } from '../application/users.use-cases.js';
 import {
   changePasswordBodySchema,
@@ -12,6 +13,8 @@ import {
   listUsersQuerySchema,
   loginBodySchema,
   resetUserPasswordBodySchema,
+  updateOwnProfileBodySchema,
+  updateTargetUserProfileBodySchema,
   updateUserStatusBodySchema,
   userIdParamsSchema,
 } from './users.schemas.js';
@@ -19,6 +22,7 @@ import {
 export interface UsersRoutesDeps {
   authUseCases: AuthUseCases;
   usersUseCases: UsersUseCases;
+  userProfileUseCases: UserProfileUseCases;
   authHooks: AuthHooks;
   env: Pick<EnvConfig, 'NODE_ENV' | 'COOKIE_SAME_SITE'>;
 }
@@ -27,14 +31,14 @@ const REFRESH_COOKIE_MAX_AGE_SEC = 7 * 24 * 60 * 60;
 
 export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps): void {
   const cookieOpts = {
-    path: '/api/v1/auth',
+    path: '/',
     httpOnly: true,
     secure: deps.env.NODE_ENV === 'production',
     sameSite: deps.env.COOKIE_SAME_SITE,
   } as const;
 
   app.post(
-    '/api/v1/auth/login',
+    '/auth/login',
     {
       config: { rateLimit: { max: 15, timeWindow: 60_000 } },
       schema: { tags: ['Auth'], summary: 'Iniciar sesión con usuario y contraseña' },
@@ -55,7 +59,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
   );
 
   app.post(
-    '/api/v1/auth/refresh',
+    '/auth/refresh',
     {
       config: { rateLimit: { max: 30, timeWindow: 60_000 } },
       schema: { tags: ['Auth'], summary: 'Rotar refresh token y emitir nuevo access token' },
@@ -81,13 +85,18 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
 
       return reply.status(200).send({
         token: result.token,
-        user: { id: result.user.id, username: result.user.username, role: result.user.role },
+        user: {
+          id: result.user.id,
+          username: result.user.username,
+          role: result.user.role,
+          profile: result.user.profile,
+        },
       });
     }
   );
 
   app.post(
-    '/api/v1/auth/logout',
+    '/auth/logout',
     {
       schema: { tags: ['Auth'], summary: 'Cerrar sesión activa y revocar tokens' },
     },
@@ -114,7 +123,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
   );
 
   app.get(
-    '/api/v1/auth/me',
+    '/auth/me',
     {
       preHandler: [deps.authHooks.authenticateJwtOnly],
       schema: { tags: ['Auth'], summary: 'Obtener perfil del usuario autenticado', security: [{ bearerAuth: [] }] },
@@ -127,7 +136,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
   );
 
   app.patch(
-    '/api/v1/auth/password',
+    '/auth/password',
     {
       config: { rateLimit: { max: 10, timeWindow: 60_000 } },
       preHandler: [deps.authHooks.authenticateJwtOnly],
@@ -147,13 +156,35 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
     }
   );
 
+  app.patch(
+    '/auth/profile',
+    {
+      preHandler: [deps.authHooks.authenticateJwtOnly],
+      schema: {
+        tags: ['Auth'],
+        summary: 'Registrar o actualizar perfil propio (Write-Once para colaboradores)',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    async (request, reply) => {
+      const principal = request.principal as UserPrincipal;
+      const body = parseOrThrow(updateOwnProfileBodySchema, request.body);
+      const user = await deps.userProfileUseCases.updateOwnProfile(
+        principal,
+        body.profile,
+        request.ip
+      );
+      return reply.status(200).send({ user });
+    }
+  );
+
   const managePreHandler = [
     deps.authHooks.authenticateJwtOnly,
     deps.authHooks.requireRoles(['ADMIN', 'MANAGER']),
   ];
 
   app.post(
-    '/api/v1/users',
+    '/users',
     {
       preHandler: managePreHandler,
       schema: { tags: ['Users'], summary: 'Crear usuario jerárquico', security: [{ bearerAuth: [] }] },
@@ -170,7 +201,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
   );
 
   app.get(
-    '/api/v1/users',
+    '/users',
     {
       preHandler: managePreHandler,
       schema: { tags: ['Users'], summary: 'Listar usuarios accesibles', security: [{ bearerAuth: [] }] },
@@ -189,7 +220,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
   );
 
   app.patch(
-    '/api/v1/users/:id/status',
+    '/users/:id/status',
     {
       preHandler: managePreHandler,
       schema: { tags: ['Users'], summary: 'Activar o suspender usuario', security: [{ bearerAuth: [] }] },
@@ -208,7 +239,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
   );
 
   app.patch(
-    '/api/v1/users/:id/password',
+    '/users/:id/password',
     {
       preHandler: managePreHandler,
       schema: { tags: ['Users'], summary: 'Restablecer contraseña de un subordinado', security: [{ bearerAuth: [] }] },
@@ -226,8 +257,31 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
     }
   );
 
+  app.patch(
+    '/users/:id/profile',
+    {
+      preHandler: managePreHandler,
+      schema: {
+        tags: ['Users'],
+        summary: 'Actualizar o corregir el perfil JSON de un usuario subordinado',
+        security: [{ bearerAuth: [] }],
+      },
+    },
+    async (request, reply) => {
+      const params = parseOrThrow(userIdParamsSchema, request.params);
+      const body = parseOrThrow(updateTargetUserProfileBodySchema, request.body);
+      const user = await deps.userProfileUseCases.updateTargetUserProfile(
+        request.principal as UserPrincipal,
+        params.id,
+        body.profile,
+        request.ip
+      );
+      return reply.status(200).send({ user });
+    }
+  );
+
   app.delete(
-    '/api/v1/users/:id',
+    '/users/:id',
     {
       preHandler: managePreHandler,
       schema: { tags: ['Users'], summary: 'Eliminar usuario y sus recursos en cascada', security: [{ bearerAuth: [] }] },

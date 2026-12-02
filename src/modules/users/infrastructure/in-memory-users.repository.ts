@@ -30,6 +30,7 @@ export class InMemoryUsersRepository implements UsersRepositoryPort {
       role: input.role,
       tokenVersion: 0,
       isActive: input.isActive,
+      profile: null,
       createdById: input.createdById,
       createdAt: new Date(),
     };
@@ -58,7 +59,10 @@ export class InMemoryUsersRepository implements UsersRepositoryPort {
     if (input.passwordHash !== undefined) existing.passwordHash = input.passwordHash;
     if (input.isActive !== undefined) existing.isActive = input.isActive;
     if (input.role !== undefined) existing.role = input.role;
-    return { ...existing };
+    if (input.profile !== undefined) {
+      existing.profile = input.profile ? structuredClone(input.profile) : null;
+    }
+    return { ...existing, profile: existing.profile ? structuredClone(existing.profile) : null };
   }
 
   public async incrementTokenVersion(id: string): Promise<number> {

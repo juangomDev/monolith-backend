@@ -75,13 +75,13 @@ describe('Module: stats (Agregación por Alcance y Escaneo de Disco Cacheado 30s
     const collabToken = tokenService.signAccessToken({ sub: collabId, username: 'col_s', role: 'COLLABORATOR', tokenVersion: 0 });
 
     assert.strictEqual(
-      (await app.inject({ method: 'GET', url: '/api/v1/stats/storage', headers: { authorization: `Bearer ${collabToken}` } })).statusCode,
+      (await app.inject({ method: 'GET', url: '/stats/storage', headers: { authorization: `Bearer ${collabToken}` } })).statusCode,
       403
     );
 
     const mgrRes = await app.inject({
       method: 'GET',
-      url: '/api/v1/stats/storage',
+      url: '/stats/storage',
       headers: { authorization: `Bearer ${mgrToken}` },
     });
     assert.strictEqual(mgrRes.statusCode, 200);
@@ -93,12 +93,12 @@ describe('Module: stats (Agregación por Alcance y Escaneo de Disco Cacheado 30s
     // ADMIN llama dos veces -> 2da vez usa caché de disco (3 llamadas totales = images+tables+pdfs una sola vez)
     const adm1 = await app.inject({
       method: 'GET',
-      url: '/api/v1/stats/storage',
+      url: '/stats/storage',
       headers: { authorization: `Bearer ${adminToken}` },
     });
     const adm2 = await app.inject({
       method: 'GET',
-      url: '/api/v1/stats/storage',
+      url: '/stats/storage',
       headers: { authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(adm1.statusCode, 200);

@@ -42,11 +42,11 @@ export const moveResourceBodySchema = z.object({
 
 export const shareBodySchema = z.object({
   userId: z.string().uuid('El userId debe ser un UUID válido'),
-  permission: z.enum(['READ', 'EDIT']).default('READ'),
+  permission: z.enum(['READ', 'RESOLVE', 'EDIT']).default('READ'),
 });
 
 export const updateShareBodySchema = z.object({
-  permission: z.enum(['READ', 'EDIT']),
+  permission: z.enum(['READ', 'RESOLVE', 'EDIT']),
 });
 
 export const shareUserParamsSchema = z.object({

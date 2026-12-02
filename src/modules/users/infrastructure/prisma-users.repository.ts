@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import type { TransactionContext } from '../../../core/ports/transaction-manager.port.js';
 import { resolvePrismaClient } from '../../../infrastructure/database/prisma-tx.js';
 import { toSafeUser, type ListUsersFilter, type SafeUser, type UserEntity } from '../domain/user.entity.js';
@@ -7,6 +7,33 @@ import type {
   UpdateUserRepoInput,
   UsersRepositoryPort,
 } from '../domain/users.ports.js';
+
+function mapUser(row: {
+  id: string;
+  username: string;
+  passwordHash: string;
+  role: 'ADMIN' | 'MANAGER' | 'COLLABORATOR';
+  tokenVersion: number;
+  isActive: boolean;
+  profile: Prisma.JsonValue;
+  createdById: string | null;
+  createdAt: Date;
+}): UserEntity {
+  return {
+    id: row.id,
+    username: row.username,
+    passwordHash: row.passwordHash,
+    role: row.role,
+    tokenVersion: row.tokenVersion,
+    isActive: row.isActive,
+    profile:
+      row.profile && typeof row.profile === 'object' && !Array.isArray(row.profile)
+        ? (row.profile as Record<string, unknown>)
+        : null,
+    createdById: row.createdById,
+    createdAt: row.createdAt,
+  };
+}
 
 export class PrismaUsersRepository implements UsersRepositoryPort {
   constructor(private readonly prisma: PrismaClient) {}
@@ -24,17 +51,19 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
 
   public async findById(id: string, tx?: TransactionContext): Promise<UserEntity | null> {
     const db = resolvePrismaClient(this.prisma, tx);
-    return db.user.findUnique({ where: { id } });
+    const row = await db.user.findUnique({ where: { id } });
+    return row ? mapUser(row) : null;
   }
 
   public async findByUsername(username: string, tx?: TransactionContext): Promise<UserEntity | null> {
     const db = resolvePrismaClient(this.prisma, tx);
-    return db.user.findUnique({ where: { username } });
+    const row = await db.user.findUnique({ where: { username } });
+    return row ? mapUser(row) : null;
   }
 
   public async create(input: CreateUserRepoInput, tx?: TransactionContext): Promise<UserEntity> {
     const db = resolvePrismaClient(this.prisma, tx);
-    return db.user.create({
+    const row = await db.user.create({
       data: {
         ...(input.id ? { id: input.id } : {}),
         username: input.username,
@@ -44,6 +73,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
         createdById: input.createdById,
       },
     });
+    return mapUser(row);
   }
 
   public async createManagerRootFolder(
@@ -70,7 +100,21 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
     tx?: TransactionContext
   ): Promise<UserEntity> {
     const db = resolvePrismaClient(this.prisma, tx);
-    return db.user.update({ where: { id }, data: input });
+    const data: Prisma.UserUpdateInput = {
+      ...(input.passwordHash !== undefined ? { passwordHash: input.passwordHash } : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+      ...(input.role !== undefined ? { role: input.role } : {}),
+      ...(input.profile !== undefined
+        ? {
+            profile:
+              input.profile === null
+                ? Prisma.DbNull
+                : (input.profile as Prisma.InputJsonValue),
+          }
+        : {}),
+    };
+    const row = await db.user.update({ where: { id }, data });
+    return mapUser(row);
   }
 
   public async incrementTokenVersion(id: string, tx?: TransactionContext): Promise<number> {
@@ -98,7 +142,7 @@ export class PrismaUsersRepository implements UsersRepositoryPort {
       ...(take !== undefined ? { take } : {}),
     });
 
-    return users.map(toSafeUser);
+    return users.map((u) => toSafeUser(mapUser(u)));
   }
 
   public async count(filter?: ListUsersFilter): Promise<number> {

@@ -24,7 +24,7 @@ export function registerChatRoutes(app: FastifyInstance, deps: ChatRoutesDeps): 
   const sec: ReadonlyArray<Record<string, readonly string[]>> = [{ bearerAuth: [] }, { apiKeyAuth: [] }];
 
   app.post(
-    '/api/v1/chat/ask',
+    '/chat/ask',
     {
       preHandler: auth,
       schema: { tags: ['Chat IA'], summary: 'Consulta interna RAG con aislamiento RBAC', security: sec },
@@ -37,7 +37,7 @@ export function registerChatRoutes(app: FastifyInstance, deps: ChatRoutesDeps): 
   );
 
   app.post(
-    '/api/v1/public/chat/ask',
+    '/public/chat/ask',
     {
       config: { rateLimit: { max: 30, timeWindow: 60_000 } },
       schema: { tags: ['Chat IA'], summary: 'Consulta pública RAG sobre el espacio de conocimiento IA' },
@@ -50,7 +50,7 @@ export function registerChatRoutes(app: FastifyInstance, deps: ChatRoutesDeps): 
   );
 
   app.get(
-    '/api/v1/chat/suggestions',
+    '/chat/suggestions',
     {
       preHandler: auth,
       schema: { tags: ['Chat IA'], summary: 'Sugerencias internas basadas en recursos visibles', security: sec },
@@ -63,7 +63,7 @@ export function registerChatRoutes(app: FastifyInstance, deps: ChatRoutesDeps): 
   );
 
   app.get(
-    '/api/v1/public/chat/suggestions',
+    '/public/chat/suggestions',
     {
       config: { rateLimit: { max: 30, timeWindow: 60_000 } },
       schema: { tags: ['Chat IA'], summary: 'Sugerencias públicas del widget de chat' },

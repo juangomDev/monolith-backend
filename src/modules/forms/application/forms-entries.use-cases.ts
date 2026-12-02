@@ -154,8 +154,8 @@ export class FormsEntriesUseCases {
       if (!existing) throw AppError.notFound('Entrada de formulario no encontrada.', 'ENTRY_NOT_FOUND');
 
       const folder = await this.deps.foldersRepo.findByIdWithContext(existing.form.folderId, tx);
-      if (!FolderAccessPolicy.canWriteResource(principal, folder)) {
-        throw AppError.forbidden('No tienes permisos de edición para resolver esta entrada.', 'FORBIDDEN');
+      if (!FolderAccessPolicy.canResolveFormEntries(principal, folder)) {
+        throw AppError.forbidden('No tienes permisos para dictaminar esta entrada.', 'FORBIDDEN');
       }
       if (!existing.form.allowedResolutionStates.includes(input.status)) {
         throw AppError.badRequest(

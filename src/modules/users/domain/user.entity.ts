@@ -7,6 +7,7 @@ export interface UserEntity {
   role: UserRole;
   tokenVersion: number;
   isActive: boolean;
+  profile: Record<string, unknown> | null;
   createdById: string | null;
   createdAt: Date;
 }

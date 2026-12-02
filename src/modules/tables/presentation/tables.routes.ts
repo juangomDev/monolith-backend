@@ -115,7 +115,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.get(
-    '/api/v1/tables',
+    '/tables',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Listar tablas visibles paginadas', security: sec },
@@ -128,7 +128,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.post(
-    '/api/v1/tables',
+    '/tables',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Subir archivo tabular (.csv, .xlsx, .json)', security: sec },
@@ -155,7 +155,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.patch(
-    '/api/v1/tables/:id',
+    '/tables/:id',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Renombrar tabla', security: sec },
@@ -174,7 +174,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.patch(
-    '/api/v1/tables/:id/metadata',
+    '/tables/:id/metadata',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Actualizar ficha técnica de tabla', security: sec },
@@ -193,7 +193,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.put(
-    '/api/v1/tables/:id',
+    '/tables/:id',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Reemplazo en caliente (Hot-Swap) de tabla', security: sec },
@@ -220,7 +220,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.delete(
-    '/api/v1/tables/:id',
+    '/tables/:id',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Eliminar tabla', security: sec },
@@ -233,7 +233,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.post(
-    '/api/v1/tables/bulk-delete',
+    '/tables/bulk-delete',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Eliminación masiva de tablas (máx. 50)', security: sec },
@@ -246,7 +246,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   );
 
   app.post(
-    '/api/v1/tables/bulk-move',
+    '/tables/bulk-move',
     {
       preHandler: auth,
       schema: { tags: ['Tables'], summary: 'Movimiento masivo de tablas (máx. 50)', security: sec },

@@ -70,19 +70,19 @@ describe('Module: api-keys (S-02 Bloqueo a API_KEY y CRUD exclusivo de ADMIN hum
     return { app, adminToken, managerToken, auditLogs };
   }
 
-  it('S-02: rechaza con 403 a clientes X-API-Key y a MANAGER en /api/v1/api-keys', async () => {
+  it('S-02: rechaza con 403 a clientes X-API-Key y a MANAGER en /api-keys', async () => {
     const { app, managerToken } = await setup();
 
     const byApiKey = await app.inject({
       method: 'GET',
-      url: '/api/v1/api-keys',
+      url: '/api-keys',
       headers: { 'x-api-key': DEV_TEST_API_KEY },
     });
     assert.strictEqual(byApiKey.statusCode, 403);
 
     const createByApiKey = await app.inject({
       method: 'POST',
-      url: '/api/v1/api-keys',
+      url: '/api-keys',
       headers: { 'x-api-key': DEV_TEST_API_KEY },
       payload: { name: 'Intento Escalación' },
     });
@@ -90,7 +90,7 @@ describe('Module: api-keys (S-02 Bloqueo a API_KEY y CRUD exclusivo de ADMIN hum
 
     const byManager = await app.inject({
       method: 'GET',
-      url: '/api/v1/api-keys',
+      url: '/api-keys',
       headers: { authorization: `Bearer ${managerToken}` },
     });
     assert.strictEqual(byManager.statusCode, 403);
@@ -104,7 +104,7 @@ describe('Module: api-keys (S-02 Bloqueo a API_KEY y CRUD exclusivo de ADMIN hum
     // Validación Zod real: nombre vacío -> 400 VALIDATION_ERROR
     const invalidRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/api-keys',
+      url: '/api-keys',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { name: '' },
     });
@@ -114,7 +114,7 @@ describe('Module: api-keys (S-02 Bloqueo a API_KEY y CRUD exclusivo de ADMIN hum
     // Crear
     const createRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/api-keys',
+      url: '/api-keys',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { name: 'Ruralidad Sync', description: 'Script nocturno', rateLimit: 250 },
     });
@@ -126,7 +126,7 @@ describe('Module: api-keys (S-02 Bloqueo a API_KEY y CRUD exclusivo de ADMIN hum
     // Listar sin exponer keyHash
     const listRes = await app.inject({
       method: 'GET',
-      url: '/api/v1/api-keys?page=1&limit=10',
+      url: '/api-keys?page=1&limit=10',
       headers: { authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(listRes.statusCode, 200);
@@ -136,7 +136,7 @@ describe('Module: api-keys (S-02 Bloqueo a API_KEY y CRUD exclusivo de ADMIN hum
     // Actualizar (retorna ApiKeyItem plano, contrato de gestor-multimedia)
     const patchRes = await app.inject({
       method: 'PATCH',
-      url: `/api/v1/api-keys/${created.id}`,
+      url: `/api-keys/${created.id}`,
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { rateLimit: 500, isActive: false },
     });
@@ -147,7 +147,7 @@ describe('Module: api-keys (S-02 Bloqueo a API_KEY y CRUD exclusivo de ADMIN hum
     // Eliminar
     const delRes = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/api-keys/${created.id}`,
+      url: `/api-keys/${created.id}`,
       headers: { authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(delRes.statusCode, 200);

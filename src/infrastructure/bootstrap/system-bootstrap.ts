@@ -37,6 +37,7 @@ async function bootstrapInMemory(
       role: 'ADMIN',
       tokenVersion: 0,
       isActive: true,
+      profile: null,
       createdById: null,
       createdAt: now,
     };
@@ -52,6 +53,7 @@ async function bootstrapInMemory(
       role: 'MANAGER',
       tokenVersion: 0,
       isActive: true,
+      profile: null,
       createdById: admin.id,
       createdAt: now,
     };

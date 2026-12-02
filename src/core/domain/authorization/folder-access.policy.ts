@@ -100,6 +100,14 @@ export class FolderAccessPolicy {
     return this.resolveEffectivePermission(principal, folder) !== null;
   }
 
+  public static canResolveFormEntries(principal: Principal, folder: FolderHierarchyNode | null): boolean {
+    if (folder === null) {
+      return principal.kind === 'API_KEY' || principal.role === 'ADMIN';
+    }
+    const perm = this.resolveEffectivePermission(principal, folder);
+    return perm === 'ADMIN' || perm === 'EDIT' || perm === 'RESOLVE';
+  }
+
   public static canWriteAssets(principal: Principal, folder: FolderHierarchyNode): boolean {
     const perm = this.resolveEffectivePermission(principal, folder);
     return perm === 'ADMIN' || perm === 'EDIT';

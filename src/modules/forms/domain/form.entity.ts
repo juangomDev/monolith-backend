@@ -46,7 +46,7 @@ export interface FormEntryEntity {
   status: string;
   resolutionPayload: Record<string, unknown> | null;
   resolvedById: string | null;
-  resolvedBy?: { id: string; username: string } | null;
+  resolvedBy?: { id: string; username: string; profile?: Record<string, unknown> | null } | null;
   resolvedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;

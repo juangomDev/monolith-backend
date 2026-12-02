@@ -1,7 +1,7 @@
 export type UserRole = 'ADMIN' | 'MANAGER' | 'COLLABORATOR';
 export type FolderType = 'CONTAINER' | 'IMAGE' | 'TABLE' | 'PDF';
-export type FolderPermission = 'READ' | 'EDIT';
-export type EffectivePermission = 'ADMIN' | 'EDIT' | 'READ';
+export type FolderPermission = 'READ' | 'RESOLVE' | 'EDIT';
+export type EffectivePermission = 'ADMIN' | 'EDIT' | 'RESOLVE' | 'READ';
 
 export interface UserPrincipal {
   readonly kind: 'USER';

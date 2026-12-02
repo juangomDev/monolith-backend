@@ -22,7 +22,7 @@ export function registerFolderSharesRoutes(
   const sec = [{ bearerAuth: [] }];
 
   app.post(
-    '/api/v1/folders/:id/shares',
+    '/folders/:id/shares',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Compartir carpeta con un usuario', security: sec },
@@ -42,7 +42,7 @@ export function registerFolderSharesRoutes(
   );
 
   app.get(
-    '/api/v1/folders/:id/shares',
+    '/folders/:id/shares',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Listar miembros compartidos de una carpeta', security: sec },
@@ -55,7 +55,7 @@ export function registerFolderSharesRoutes(
   );
 
   app.patch(
-    '/api/v1/folders/:id/shares/:userId',
+    '/folders/:id/shares/:userId',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Actualizar permiso de un miembro compartido', security: sec },
@@ -75,7 +75,7 @@ export function registerFolderSharesRoutes(
   );
 
   app.delete(
-    '/api/v1/folders/:id/shares/:userId',
+    '/folders/:id/shares/:userId',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Revocar acceso compartido de un usuario', security: sec },

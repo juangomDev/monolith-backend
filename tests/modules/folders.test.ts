@@ -132,7 +132,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // MANAGER A crea carpeta con isPrivate: false -> MANAGER B NO debe verla ni leerla
     const createA = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${mgrA.token}` },
       payload: { name: 'Proyecto A', type: 'CONTAINER', isPrivate: false },
     });
@@ -141,7 +141,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
 
     const listB = await app.inject({
       method: 'GET',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${mgrB.token}` },
     });
     assert.strictEqual(listB.statusCode, 200);
@@ -149,7 +149,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
 
     const getAbyB = await app.inject({
       method: 'GET',
-      url: `/api/v1/folders/${folderAId}`,
+      url: `/folders/${folderAId}`,
       headers: { authorization: `Bearer ${mgrB.token}` },
     });
     assert.strictEqual(getAbyB.statusCode, 403);
@@ -157,7 +157,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // ADMIN crea subcarpeta Nivel 2 y Nivel 3 en shared -> visible en READ para COLLABORATOR y MANAGER
     const sharedL2 = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { name: 'Politicas', type: 'CONTAINER', parentId: sharedVault.id },
     });
@@ -165,7 +165,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
 
     const sharedL3 = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { name: 'PDFs 2026', type: 'PDF', parentId: sharedL2.json().folder.id },
     });
@@ -174,7 +174,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // Nivel 3 CONTAINER debe rechazarse (400)
     const badL3Container = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { name: 'NoPermitido', type: 'CONTAINER', parentId: sharedL2.json().folder.id },
     });
@@ -183,7 +183,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // COLLABORATOR ve shared + L2 + L3 con myPermission: 'READ'
     const treeCollab = await app.inject({
       method: 'GET',
-      url: '/api/v1/folders/tree',
+      url: '/folders/tree',
       headers: { authorization: `Bearer ${collab.token}` },
     });
     assert.strictEqual(treeCollab.statusCode, 200);
@@ -195,7 +195,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // COLLABORATOR NO puede crear dentro de shared
     const createInShared = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${collab.token}` },
       payload: { name: 'Intruso', type: 'IMAGE', parentId: sharedVault.id },
     });
@@ -219,7 +219,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // MANAGER A crea raíz privada
     const rootA = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${mgrA.token}` },
       payload: { name: 'Privada A', type: 'CONTAINER', isPrivate: true },
     });
@@ -228,7 +228,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // MANAGER A comparte raíz con COLLABORATOR en EDIT
     const shareRes = await app.inject({
       method: 'POST',
-      url: `/api/v1/folders/${rootAId}/shares`,
+      url: `/folders/${rootAId}/shares`,
       headers: { authorization: `Bearer ${mgrA.token}` },
       payload: { userId: collab.id, permission: 'EDIT' },
     });
@@ -237,7 +237,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // COLLABORATOR crea subcarpeta IMAGE dentro -> dueño DEBE ser MANAGER A (root owner!)
     const subCollab = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${collab.token}` },
       payload: { name: 'Fotos Campo', type: 'IMAGE', parentId: rootAId },
     });
@@ -250,7 +250,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
       (
         await app.inject({
           method: 'PATCH',
-          url: `/api/v1/folders/${subId}`,
+          url: `/folders/${subId}`,
           headers: { authorization: `Bearer ${collab.token}` },
           payload: { name: 'Hack' },
         })
@@ -261,7 +261,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
       (
         await app.inject({
           method: 'GET',
-          url: `/api/v1/folders/${rootAId}/shares`,
+          url: `/folders/${rootAId}/shares`,
           headers: { authorization: `Bearer ${collab.token}` },
         })
       ).statusCode,
@@ -271,7 +271,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // PATCH share inexistente -> 404 (no upsert silencioso)
     const patchMissingShare = await app.inject({
       method: 'PATCH',
-      url: `/api/v1/folders/${rootAId}/shares/${mgrB.id}`,
+      url: `/folders/${rootAId}/shares/${mgrB.id}`,
       headers: { authorization: `Bearer ${mgrA.token}` },
       payload: { permission: 'EDIT' },
     });
@@ -280,7 +280,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // P-03 IDOR Move: crear imagen en subId y carpeta destino de MANAGER B
     const folderB = await app.inject({
       method: 'POST',
-      url: '/api/v1/folders',
+      url: '/folders',
       headers: { authorization: `Bearer ${mgrB.token}` },
       payload: { name: 'Destino B', type: 'IMAGE', isPrivate: true },
     });
@@ -307,7 +307,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // MANAGER B intenta robar la imagen de MANAGER A moviéndola a su carpeta -> 403!
     const stealAttempt = await app.inject({
       method: 'PATCH',
-      url: `/api/v1/images/${imgId}/folder`,
+      url: `/images/${imgId}/folder`,
       headers: { authorization: `Bearer ${mgrB.token}` },
       payload: { folderId: folderBId },
     });
@@ -316,13 +316,13 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // P-04: Si MANAGER A comparte rootA con MANAGER B (EDIT), MANAGER B SÍ puede mover la imagen
     await app.inject({
       method: 'POST',
-      url: `/api/v1/folders/${rootAId}/shares`,
+      url: `/folders/${rootAId}/shares`,
       headers: { authorization: `Bearer ${mgrA.token}` },
       payload: { userId: mgrB.id, permission: 'EDIT' },
     });
     const validMove = await app.inject({
       method: 'PATCH',
-      url: `/api/v1/images/${imgId}/folder`,
+      url: `/images/${imgId}/folder`,
       headers: { authorization: `Bearer ${mgrB.token}` },
       payload: { folderId: folderBId },
     });
@@ -330,7 +330,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // Devolver la imagen a subId para probar limpieza en cascada de disco al borrar rootA
     await app.inject({
       method: 'PATCH',
-      url: `/api/v1/images/${imgId}/folder`,
+      url: `/images/${imgId}/folder`,
       headers: { authorization: `Bearer ${mgrB.token}` },
       payload: { folderId: subId },
     });
@@ -338,7 +338,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // Revocar share -> emite folder.share.revoked
     const revokeRes = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/folders/${rootAId}/shares/${collab.id}`,
+      url: `/folders/${rootAId}/shares/${collab.id}`,
       headers: { authorization: `Bearer ${mgrA.token}` },
     });
     assert.strictEqual(revokeRes.statusCode, 200);
@@ -348,7 +348,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // Prevención de ciclos: intentar mover rootA debajo de su propio hijo subId -> 400
     const cycleAttempt = await app.inject({
       method: 'PATCH',
-      url: `/api/v1/folders/${rootAId}`,
+      url: `/folders/${rootAId}`,
       headers: { authorization: `Bearer ${adminToken}` },
       payload: { parentId: subId },
     });
@@ -357,7 +357,7 @@ describe('Module: folders y shares (Aislamiento Multi-Manager, shared 3 niveles,
     // Eliminar rootA -> borra archivos en disco de subcarpeta descendiente y emite folder.deleted
     const delRoot = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/folders/${rootAId}`,
+      url: `/folders/${rootAId}`,
       headers: { authorization: `Bearer ${mgrA.token}` },
     });
     assert.strictEqual(delRoot.statusCode, 200);

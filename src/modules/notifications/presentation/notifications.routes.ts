@@ -31,7 +31,7 @@ export function registerNotificationsRoutes(
   const sec = [{ bearerAuth: [] }];
 
   app.get(
-    '/api/v1/notifications',
+    '/notifications',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Listar notificaciones del usuario', security: sec },
@@ -48,7 +48,7 @@ export function registerNotificationsRoutes(
   );
 
   app.get(
-    '/api/v1/notifications/unread-count',
+    '/notifications/unread-count',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Conteo de notificaciones no leídas', security: sec },
@@ -60,7 +60,7 @@ export function registerNotificationsRoutes(
   );
 
   app.patch(
-    '/api/v1/notifications/read-all',
+    '/notifications/read-all',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Marcar todas las notificaciones como leídas', security: sec },
@@ -72,7 +72,7 @@ export function registerNotificationsRoutes(
   );
 
   app.patch(
-    '/api/v1/notifications/:id/read',
+    '/notifications/:id/read',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Marcar notificación individual como leída', security: sec },
@@ -85,7 +85,7 @@ export function registerNotificationsRoutes(
   );
 
   app.delete(
-    '/api/v1/notifications/read',
+    '/notifications/read',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Limpiar notificaciones leídas', security: sec },
@@ -97,7 +97,7 @@ export function registerNotificationsRoutes(
   );
 
   app.delete(
-    '/api/v1/notifications/:id',
+    '/notifications/:id',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Eliminar una notificación', security: sec },
@@ -110,7 +110,7 @@ export function registerNotificationsRoutes(
   );
 
   app.get(
-    '/api/v1/notifications/stream',
+    '/notifications/stream',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Stream SSE de notificaciones en tiempo real', security: sec },
@@ -122,7 +122,7 @@ export function registerNotificationsRoutes(
   );
 
   app.post(
-    '/api/v1/forms/:id/subscribe',
+    '/forms/:id/subscribe',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Suscribirse a eventos de un formulario', security: sec },
@@ -136,7 +136,7 @@ export function registerNotificationsRoutes(
   );
 
   app.delete(
-    '/api/v1/forms/:id/subscribe',
+    '/forms/:id/subscribe',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Cancelar suscripción a un formulario', security: sec },
@@ -149,7 +149,7 @@ export function registerNotificationsRoutes(
   );
 
   app.get(
-    '/api/v1/forms/:id/subscription',
+    '/forms/:id/subscription',
     {
       preHandler: humanOnly,
       schema: { tags: ['Notifications'], summary: 'Consultar estado de suscripción en un formulario', security: sec },

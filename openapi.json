@@ -47,7 +47,7 @@
         }
       }
     },
-    "/api/v1/auth/login": {
+    "/auth/login": {
       "post": {
         "summary": "Iniciar sesión con usuario y contraseña",
         "tags": [
@@ -60,7 +60,7 @@
         }
       }
     },
-    "/api/v1/auth/refresh": {
+    "/auth/refresh": {
       "post": {
         "summary": "Rotar refresh token y emitir nuevo access token",
         "tags": [
@@ -73,7 +73,7 @@
         }
       }
     },
-    "/api/v1/auth/logout": {
+    "/auth/logout": {
       "post": {
         "summary": "Cerrar sesión activa y revocar tokens",
         "tags": [
@@ -86,7 +86,7 @@
         }
       }
     },
-    "/api/v1/auth/me": {
+    "/auth/me": {
       "get": {
         "summary": "Obtener perfil del usuario autenticado",
         "tags": [
@@ -104,7 +104,7 @@
         }
       }
     },
-    "/api/v1/auth/password": {
+    "/auth/password": {
       "patch": {
         "summary": "Cambiar contraseña propia",
         "tags": [
@@ -122,7 +122,25 @@
         }
       }
     },
-    "/api/v1/users": {
+    "/auth/profile": {
+      "patch": {
+        "summary": "Registrar o actualizar perfil propio (Write-Once para colaboradores)",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/users": {
       "post": {
         "summary": "Crear usuario jerárquico",
         "tags": [
@@ -156,7 +174,7 @@
         }
       }
     },
-    "/api/v1/users/{id}/status": {
+    "/users/{id}/status": {
       "patch": {
         "summary": "Activar o suspender usuario",
         "tags": [
@@ -184,7 +202,7 @@
         }
       }
     },
-    "/api/v1/users/{id}/password": {
+    "/users/{id}/password": {
       "patch": {
         "summary": "Restablecer contraseña de un subordinado",
         "tags": [
@@ -212,7 +230,35 @@
         }
       }
     },
-    "/api/v1/users/{id}": {
+    "/users/{id}/profile": {
+      "patch": {
+        "summary": "Actualizar o corregir el perfil JSON de un usuario subordinado",
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
       "delete": {
         "summary": "Eliminar usuario y sus recursos en cascada",
         "tags": [
@@ -240,7 +286,7 @@
         }
       }
     },
-    "/api/v1/api-keys": {
+    "/api-keys": {
       "post": {
         "summary": "Emitir una nueva API Key (Solo ADMIN)",
         "tags": [
@@ -274,7 +320,7 @@
         }
       }
     },
-    "/api/v1/api-keys/{id}": {
+    "/api-keys/{id}": {
       "patch": {
         "summary": "Actualizar configuración de API Key (Solo ADMIN)",
         "tags": [
@@ -328,7 +374,7 @@
         }
       }
     },
-    "/api/v1/folders": {
+    "/folders": {
       "get": {
         "summary": "Listar carpetas visibles con filtros y paginación",
         "tags": [
@@ -368,7 +414,7 @@
         }
       }
     },
-    "/api/v1/folders/tree": {
+    "/folders/tree": {
       "get": {
         "summary": "Obtener árbol jerárquico de carpetas (hasta 3 niveles)",
         "tags": [
@@ -389,7 +435,7 @@
         }
       }
     },
-    "/api/v1/folders/{id}": {
+    "/folders/{id}": {
       "get": {
         "summary": "Obtener detalle de una carpeta por UUID",
         "tags": [
@@ -478,7 +524,7 @@
         }
       }
     },
-    "/api/v1/images/{id}/folder": {
+    "/images/{id}/folder": {
       "patch": {
         "summary": "Reasignar imagen a otra carpeta IMAGE",
         "tags": [
@@ -510,7 +556,7 @@
         }
       }
     },
-    "/api/v1/tables/{id}/folder": {
+    "/tables/{id}/folder": {
       "patch": {
         "summary": "Reasignar tabla a otra carpeta TABLE",
         "tags": [
@@ -542,7 +588,7 @@
         }
       }
     },
-    "/api/v1/folders/{id}/shares": {
+    "/folders/{id}/shares": {
       "post": {
         "summary": "Compartir carpeta con un usuario",
         "tags": [
@@ -596,7 +642,7 @@
         }
       }
     },
-    "/api/v1/folders/{id}/shares/{userId}": {
+    "/folders/{id}/shares/{userId}": {
       "patch": {
         "summary": "Actualizar permiso de un miembro compartido",
         "tags": [
@@ -689,7 +735,7 @@
         }
       }
     },
-    "/api/v1/images": {
+    "/images": {
       "get": {
         "summary": "Listar imágenes visibles paginadas",
         "tags": [
@@ -729,7 +775,7 @@
         }
       }
     },
-    "/api/v1/images/{id}": {
+    "/images/{id}": {
       "patch": {
         "summary": "Renombrar imagen",
         "tags": [
@@ -818,7 +864,7 @@
         }
       }
     },
-    "/api/v1/images/{id}/metadata": {
+    "/images/{id}/metadata": {
       "patch": {
         "summary": "Actualizar metadatos de imagen",
         "tags": [
@@ -849,7 +895,7 @@
         }
       }
     },
-    "/api/v1/images/bulk-delete": {
+    "/images/bulk-delete": {
       "post": {
         "summary": "Eliminación masiva de imágenes (máx. 50)",
         "tags": [
@@ -870,7 +916,7 @@
         }
       }
     },
-    "/api/v1/images/bulk-move": {
+    "/images/bulk-move": {
       "post": {
         "summary": "Movimiento masivo de imágenes (máx. 50)",
         "tags": [
@@ -914,7 +960,7 @@
         }
       }
     },
-    "/api/v1/tables": {
+    "/tables": {
       "get": {
         "summary": "Listar tablas visibles paginadas",
         "tags": [
@@ -954,7 +1000,7 @@
         }
       }
     },
-    "/api/v1/tables/{id}": {
+    "/tables/{id}": {
       "patch": {
         "summary": "Renombrar tabla",
         "tags": [
@@ -1043,7 +1089,7 @@
         }
       }
     },
-    "/api/v1/tables/{id}/metadata": {
+    "/tables/{id}/metadata": {
       "patch": {
         "summary": "Actualizar ficha técnica de tabla",
         "tags": [
@@ -1074,7 +1120,7 @@
         }
       }
     },
-    "/api/v1/tables/bulk-delete": {
+    "/tables/bulk-delete": {
       "post": {
         "summary": "Eliminación masiva de tablas (máx. 50)",
         "tags": [
@@ -1095,7 +1141,7 @@
         }
       }
     },
-    "/api/v1/tables/bulk-move": {
+    "/tables/bulk-move": {
       "post": {
         "summary": "Movimiento masivo de tablas (máx. 50)",
         "tags": [
@@ -1139,7 +1185,7 @@
         }
       }
     },
-    "/api/v1/pdfs": {
+    "/pdfs": {
       "get": {
         "summary": "Listar documentos PDF visibles",
         "tags": [
@@ -1179,7 +1225,7 @@
         }
       }
     },
-    "/api/v1/pdfs/{id}": {
+    "/pdfs/{id}": {
       "patch": {
         "summary": "Renombrar PDF",
         "tags": [
@@ -1268,7 +1314,7 @@
         }
       }
     },
-    "/api/v1/pdfs/{id}/metadata": {
+    "/pdfs/{id}/metadata": {
       "patch": {
         "summary": "Actualizar ficha técnica del PDF",
         "tags": [
@@ -1299,7 +1345,7 @@
         }
       }
     },
-    "/api/v1/pdfs/{id}/folder": {
+    "/pdfs/{id}/folder": {
       "patch": {
         "summary": "Reasignar PDF a otra carpeta PDF",
         "tags": [
@@ -1331,7 +1377,7 @@
         }
       }
     },
-    "/api/v1/pdfs/bulk-delete": {
+    "/pdfs/bulk-delete": {
       "post": {
         "summary": "Eliminación masiva de PDFs (máx. 50)",
         "tags": [
@@ -1352,7 +1398,7 @@
         }
       }
     },
-    "/api/v1/pdfs/bulk-move": {
+    "/pdfs/bulk-move": {
       "post": {
         "summary": "Movimiento masivo de PDFs (máx. 50)",
         "tags": [
@@ -1373,7 +1419,7 @@
         }
       }
     },
-    "/api/v1/public/forms/{slug}/entries": {
+    "/public/forms/{slug}/entries": {
       "post": {
         "summary": "Envío público de solicitud a un formulario",
         "tags": [
@@ -1396,7 +1442,7 @@
         }
       }
     },
-    "/api/v1/forms": {
+    "/forms": {
       "post": {
         "summary": "Crear definición de formulario con tabla viva",
         "tags": [
@@ -1436,7 +1482,7 @@
         }
       }
     },
-    "/api/v1/forms/reports/overview": {
+    "/forms/reports/overview": {
       "get": {
         "summary": "Consolidado analítico mensual/anual de formularios visibles",
         "tags": [
@@ -1457,7 +1503,7 @@
         }
       }
     },
-    "/api/v1/forms/{id}/report": {
+    "/forms/{id}/report": {
       "get": {
         "summary": "Reporte analítico completo de un formulario",
         "tags": [
@@ -1488,7 +1534,7 @@
         }
       }
     },
-    "/api/v1/forms/entries/{id}": {
+    "/forms/entries/{id}": {
       "get": {
         "summary": "Detalle de una entrada de formulario",
         "tags": [
@@ -1548,7 +1594,7 @@
         }
       }
     },
-    "/api/v1/forms/entries/{id}/resolve": {
+    "/forms/entries/{id}/resolve": {
       "patch": {
         "summary": "Resolución única atómica (Write-Once)",
         "tags": [
@@ -1579,7 +1625,7 @@
         }
       }
     },
-    "/api/v1/forms/entries/{id}/dispatch": {
+    "/forms/entries/{id}/dispatch": {
       "post": {
         "summary": "Despachar webhook externo para una entrada (requiere EDIT)",
         "tags": [
@@ -1610,7 +1656,7 @@
         }
       }
     },
-    "/api/v1/forms/{id}": {
+    "/forms/{id}": {
       "get": {
         "summary": "Obtener formulario por UUID o slug",
         "tags": [
@@ -1699,7 +1745,7 @@
         }
       }
     },
-    "/api/v1/forms/{id}/entries": {
+    "/forms/{id}/entries": {
       "get": {
         "summary": "Listar entradas de un formulario (máx. 200)",
         "tags": [
@@ -1730,7 +1776,7 @@
         }
       }
     },
-    "/api/v1/forms/{id}/export": {
+    "/forms/{id}/export": {
       "get": {
         "summary": "Exportar entradas de formulario (CSV o XLSX)",
         "tags": [
@@ -1761,7 +1807,7 @@
         }
       }
     },
-    "/api/v1/chat/ask": {
+    "/chat/ask": {
       "post": {
         "summary": "Consulta interna RAG con aislamiento RBAC",
         "tags": [
@@ -1782,7 +1828,7 @@
         }
       }
     },
-    "/api/v1/public/chat/ask": {
+    "/public/chat/ask": {
       "post": {
         "summary": "Consulta pública RAG sobre el espacio de conocimiento IA",
         "tags": [
@@ -1795,7 +1841,7 @@
         }
       }
     },
-    "/api/v1/chat/suggestions": {
+    "/chat/suggestions": {
       "get": {
         "summary": "Sugerencias internas basadas en recursos visibles",
         "tags": [
@@ -1816,7 +1862,7 @@
         }
       }
     },
-    "/api/v1/public/chat/suggestions": {
+    "/public/chat/suggestions": {
       "get": {
         "summary": "Sugerencias públicas del widget de chat",
         "tags": [
@@ -1829,7 +1875,7 @@
         }
       }
     },
-    "/api/v1/notifications": {
+    "/notifications": {
       "get": {
         "summary": "Listar notificaciones del usuario",
         "tags": [
@@ -1847,7 +1893,7 @@
         }
       }
     },
-    "/api/v1/notifications/unread-count": {
+    "/notifications/unread-count": {
       "get": {
         "summary": "Conteo de notificaciones no leídas",
         "tags": [
@@ -1865,7 +1911,7 @@
         }
       }
     },
-    "/api/v1/notifications/read-all": {
+    "/notifications/read-all": {
       "patch": {
         "summary": "Marcar todas las notificaciones como leídas",
         "tags": [
@@ -1883,7 +1929,7 @@
         }
       }
     },
-    "/api/v1/notifications/{id}/read": {
+    "/notifications/{id}/read": {
       "patch": {
         "summary": "Marcar notificación individual como leída",
         "tags": [
@@ -1911,7 +1957,7 @@
         }
       }
     },
-    "/api/v1/notifications/read": {
+    "/notifications/read": {
       "delete": {
         "summary": "Limpiar notificaciones leídas",
         "tags": [
@@ -1929,7 +1975,7 @@
         }
       }
     },
-    "/api/v1/notifications/{id}": {
+    "/notifications/{id}": {
       "delete": {
         "summary": "Eliminar una notificación",
         "tags": [
@@ -1957,7 +2003,7 @@
         }
       }
     },
-    "/api/v1/notifications/stream": {
+    "/notifications/stream": {
       "get": {
         "summary": "Stream SSE de notificaciones en tiempo real",
         "tags": [
@@ -1975,7 +2021,7 @@
         }
       }
     },
-    "/api/v1/forms/{id}/subscribe": {
+    "/forms/{id}/subscribe": {
       "post": {
         "summary": "Suscribirse a eventos de un formulario",
         "tags": [
@@ -2029,7 +2075,7 @@
         }
       }
     },
-    "/api/v1/forms/{id}/subscription": {
+    "/forms/{id}/subscription": {
       "get": {
         "summary": "Consultar estado de suscripción en un formulario",
         "tags": [
@@ -2057,7 +2103,7 @@
         }
       }
     },
-    "/api/v1/audit-logs": {
+    "/audit-logs": {
       "get": {
         "summary": "Consultar bitácora de auditoría con aislamiento por espacio",
         "tags": [
@@ -2075,7 +2121,7 @@
         }
       }
     },
-    "/api/v1/audit-logs/export": {
+    "/audit-logs/export": {
       "get": {
         "summary": "Exportar bitácora de auditoría (CSV/XLSX sanitizado)",
         "tags": [
@@ -2093,7 +2139,7 @@
         }
       }
     },
-    "/api/v1/stats/storage": {
+    "/stats/storage": {
       "get": {
         "summary": "Métricas de almacenamiento BD y disco (cacheadas 30s)",
         "tags": [

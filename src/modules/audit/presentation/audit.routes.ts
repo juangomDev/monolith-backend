@@ -33,7 +33,7 @@ export function registerAuditRoutes(app: FastifyInstance, deps: AuditRoutesDeps)
   const sec = [{ bearerAuth: [] }];
 
   app.get(
-    '/api/v1/audit-logs',
+    '/audit-logs',
     {
       preHandler,
       schema: { tags: ['Audit'], summary: 'Consultar bitácora de auditoría con aislamiento por espacio', security: sec },
@@ -46,7 +46,7 @@ export function registerAuditRoutes(app: FastifyInstance, deps: AuditRoutesDeps)
   );
 
   app.get(
-    '/api/v1/audit-logs/export',
+    '/audit-logs/export',
     {
       preHandler,
       schema: { tags: ['Audit'], summary: 'Exportar bitácora de auditoría (CSV/XLSX sanitizado)', security: sec },

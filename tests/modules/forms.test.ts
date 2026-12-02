@@ -182,7 +182,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 1. Slug inexistente -> 404 (NO 500)
     const missingForm = await app.inject({
       method: 'GET',
-      url: '/api/v1/forms/slug-que-no-existe',
+      url: '/forms/slug-que-no-existe',
       headers: { authorization: `Bearer ${mgrToken}` },
     });
     assert.strictEqual(missingForm.statusCode, 404);
@@ -190,7 +190,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 2. externalTargetUrl a IP interna -> bloqueado por SSRF guard (400)
     const badSsrf = await app.inject({
       method: 'POST',
-      url: '/api/v1/forms',
+      url: '/forms',
       headers: { authorization: `Bearer ${mgrToken}` },
       payload: {
         slug: 'bad-ssrf',
@@ -206,7 +206,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 3. Crear formulario válido
     const createRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/forms',
+      url: '/forms',
       headers: { authorization: `Bearer ${mgrToken}` },
       payload: {
         slug: 'ruralidad-solicitud',
@@ -228,7 +228,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 4. Envío público con opción inválida -> 400
     const badOption = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/forms/ruralidad-solicitud/entries',
+      url: '/public/forms/ruralidad-solicitud/entries',
       payload: { estado: 'Marte' },
     });
     assert.strictEqual(badOption.statusCode, 400);
@@ -236,7 +236,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 5. Envío público con llave extra inyectada -> se strippa (no contamina) y actualiza .csv + .data.json.gz
     const submitRes = await app.inject({
       method: 'POST',
-      url: '/api/v1/public/forms/ruralidad-solicitud/entries',
+      url: '/public/forms/ruralidad-solicitud/entries',
       payload: { estado: 'Miranda', monto: -120.5, extraInyectado: '=CMD|calc' },
     });
     assert.strictEqual(submitRes.statusCode, 201);
@@ -244,7 +244,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
 
     const detailRes = await app.inject({
       method: 'GET',
-      url: `/api/v1/forms/entries/${entryId}`,
+      url: `/forms/entries/${entryId}`,
       headers: { authorization: `Bearer ${mgrToken}` },
     });
     assert.strictEqual(detailRes.statusCode, 200);
@@ -263,13 +263,13 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     const [r1, r2] = await Promise.all([
       app.inject({
         method: 'PATCH',
-        url: `/api/v1/forms/entries/${entryId}/resolve`,
+        url: `/forms/entries/${entryId}/resolve`,
         headers: { authorization: `Bearer ${collabEditToken}` },
         payload: { status: 'VALID', resolutionPayload: { dictamen: 'Aprobado' } },
       }),
       app.inject({
         method: 'PATCH',
-        url: `/api/v1/forms/entries/${entryId}/resolve`,
+        url: `/forms/entries/${entryId}/resolve`,
         headers: { authorization: `Bearer ${mgrToken}` },
         payload: { status: 'INVALID', resolutionPayload: { dictamen: 'Rechazado' } },
       }),
@@ -279,7 +279,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 7. Dispatch exige EDIT -> COLLABORATOR con READ recibe 403
     const badDispatch = await app.inject({
       method: 'POST',
-      url: `/api/v1/forms/entries/${entryId}/dispatch`,
+      url: `/forms/entries/${entryId}/dispatch`,
       headers: { authorization: `Bearer ${collabReadToken}` },
     });
     assert.strictEqual(badDispatch.statusCode, 403);
@@ -287,13 +287,13 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 8. List entries acepta limit=200 (compatibilidad gestor-multimedia) pero rechaza 201
     const list200 = await app.inject({
       method: 'GET',
-      url: `/api/v1/forms/${form.id}/entries?page=1&limit=200`,
+      url: `/forms/${form.id}/entries?page=1&limit=200`,
       headers: { authorization: `Bearer ${mgrToken}` },
     });
     assert.strictEqual(list200.statusCode, 200);
     const list201 = await app.inject({
       method: 'GET',
-      url: `/api/v1/forms/${form.id}/entries?page=1&limit=201`,
+      url: `/forms/${form.id}/entries?page=1&limit=201`,
       headers: { authorization: `Bearer ${mgrToken}` },
     });
     assert.strictEqual(list201.statusCode, 400);
@@ -301,7 +301,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 9. Export CSV y XLSX funciona correctamente
     const expCsv = await app.inject({
       method: 'GET',
-      url: `/api/v1/forms/${form.id}/export?format=csv`,
+      url: `/forms/${form.id}/export?format=csv`,
       headers: { authorization: `Bearer ${mgrToken}` },
     });
     assert.strictEqual(expCsv.statusCode, 200);
@@ -310,14 +310,14 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // 10. COLLABORATOR con EDIT NO puede eliminar entradas ni formularios (Control Supremo)
     const delEntryByCollab = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/forms/entries/${entryId}`,
+      url: `/forms/entries/${entryId}`,
       headers: { authorization: `Bearer ${collabEditToken}` },
     });
     assert.strictEqual(delEntryByCollab.statusCode, 403);
 
     const delFormByCollab = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/forms/${form.id}`,
+      url: `/forms/${form.id}`,
       headers: { authorization: `Bearer ${collabEditToken}` },
     });
     assert.strictEqual(delFormByCollab.statusCode, 403);
@@ -325,7 +325,7 @@ describe('Module: forms (Write-Once atómico, SSRF, TableSync CSV+GZ, Options/St
     // MANAGER dueño del árbol SÍ puede eliminar
     const delFormByMgr = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/forms/${form.id}`,
+      url: `/forms/${form.id}`,
       headers: { authorization: `Bearer ${mgrToken}` },
     });
     assert.strictEqual(delFormByMgr.statusCode, 200);

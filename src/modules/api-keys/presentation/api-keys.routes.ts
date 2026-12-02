@@ -18,7 +18,7 @@ export function registerApiKeysRoutes(app: FastifyInstance, deps: ApiKeysRoutesD
   const adminOnly = [deps.authHooks.authenticate, deps.authHooks.requireHumanAdmin];
 
   app.post(
-    '/api/v1/api-keys',
+    '/api-keys',
     {
       preHandler: adminOnly,
       schema: { tags: ['API Keys'], summary: 'Emitir una nueva API Key (Solo ADMIN)', security: [{ bearerAuth: [] }] },
@@ -31,7 +31,7 @@ export function registerApiKeysRoutes(app: FastifyInstance, deps: ApiKeysRoutesD
   );
 
   app.get(
-    '/api/v1/api-keys',
+    '/api-keys',
     {
       preHandler: adminOnly,
       schema: { tags: ['API Keys'], summary: 'Listar API Keys registradas (Solo ADMIN)', security: [{ bearerAuth: [] }] },
@@ -44,7 +44,7 @@ export function registerApiKeysRoutes(app: FastifyInstance, deps: ApiKeysRoutesD
   );
 
   app.patch(
-    '/api/v1/api-keys/:id',
+    '/api-keys/:id',
     {
       preHandler: adminOnly,
       schema: { tags: ['API Keys'], summary: 'Actualizar configuración de API Key (Solo ADMIN)', security: [{ bearerAuth: [] }] },
@@ -63,7 +63,7 @@ export function registerApiKeysRoutes(app: FastifyInstance, deps: ApiKeysRoutesD
   );
 
   app.delete(
-    '/api/v1/api-keys/:id',
+    '/api-keys/:id',
     {
       preHandler: adminOnly,
       schema: { tags: ['API Keys'], summary: 'Revocar API Key permanentemente (Solo ADMIN)', security: [{ bearerAuth: [] }] },

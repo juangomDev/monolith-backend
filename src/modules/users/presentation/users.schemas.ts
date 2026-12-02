@@ -38,3 +38,17 @@ export const listUsersQuerySchema = z.object({
 export const userIdParamsSchema = z.object({
   id: z.string().uuid('ID de usuario debe ser un UUID válido'),
 });
+
+export const updateOwnProfileBodySchema = z.object({
+  profile: z.record(z.string(), z.unknown(), {
+    message: 'El campo profile debe ser un objeto JSON',
+  }),
+});
+
+export const updateTargetUserProfileBodySchema = z.object({
+  profile: z
+    .record(z.string(), z.unknown(), {
+      message: 'El campo profile debe ser un objeto JSON o null',
+    })
+    .nullable(),
+});

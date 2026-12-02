@@ -130,7 +130,7 @@ describe('Module: images (Magic Bytes sin fake-png, Private Cache-Control, Hot-S
     const fakeForm = buildMultipart('file', 'fake.png', 'image/png', Buffer.from('fake-png-bytes'));
     const fakeRes = await app.inject({
       method: 'POST',
-      url: `/api/v1/images?folderId=${mgrA.folderId}`,
+      url: `/images?folderId=${mgrA.folderId}`,
       headers: { ...fakeForm.headers, authorization: `Bearer ${mgrA.token}` },
       payload: fakeForm.payload,
     });
@@ -140,7 +140,7 @@ describe('Module: images (Magic Bytes sin fake-png, Private Cache-Control, Hot-S
     const realForm = buildMultipart('file', 'foto.png', 'image/png', REAL_1X1_PNG);
     const upRes = await app.inject({
       method: 'POST',
-      url: `/api/v1/images?folderId=${mgrA.folderId}`,
+      url: `/images?folderId=${mgrA.folderId}`,
       headers: { ...realForm.headers, authorization: `Bearer ${mgrA.token}` },
       payload: realForm.payload,
     });
@@ -155,10 +155,10 @@ describe('Module: images (Magic Bytes sin fake-png, Private Cache-Control, Hot-S
     assert.strictEqual(pubRes.statusCode, 200);
     assert.match(String(pubRes.headers['cache-control']), /private/);
 
-    // MANAGER B NO ve la imagen de MANAGER A en GET /api/v1/images ni puede borrarla
+    // MANAGER B NO ve la imagen de MANAGER A en GET /images ni puede borrarla
     const listB = await app.inject({
       method: 'GET',
-      url: '/api/v1/images',
+      url: '/images',
       headers: { authorization: `Bearer ${mgrB.token}` },
     });
     assert.strictEqual(listB.statusCode, 200);
@@ -166,7 +166,7 @@ describe('Module: images (Magic Bytes sin fake-png, Private Cache-Control, Hot-S
 
     const delByB = await app.inject({
       method: 'DELETE',
-      url: `/api/v1/images/${img.id}`,
+      url: `/images/${img.id}`,
       headers: { authorization: `Bearer ${mgrB.token}` },
     });
     assert.strictEqual(delByB.statusCode, 403);
@@ -175,7 +175,7 @@ describe('Module: images (Magic Bytes sin fake-png, Private Cache-Control, Hot-S
     const swapForm = buildMultipart('file', 'nueva.png', 'image/png', REAL_1X1_PNG);
     const swapRes = await app.inject({
       method: 'PUT',
-      url: `/api/v1/images/${img.id}`,
+      url: `/images/${img.id}`,
       headers: { ...swapForm.headers, authorization: `Bearer ${mgrA.token}` },
       payload: swapForm.payload,
     });
@@ -186,7 +186,7 @@ describe('Module: images (Magic Bytes sin fake-png, Private Cache-Control, Hot-S
     const tooManyIds = Array.from({ length: 51 }, () => '11111111-1111-4111-8111-111111111111');
     const badBulk = await app.inject({
       method: 'POST',
-      url: '/api/v1/images/bulk-delete',
+      url: '/images/bulk-delete',
       headers: { authorization: `Bearer ${mgrA.token}` },
       payload: { ids: tooManyIds },
     });
@@ -195,7 +195,7 @@ describe('Module: images (Magic Bytes sin fake-png, Private Cache-Control, Hot-S
     // Bulk-delete válido limpia disco
     const bulkDel = await app.inject({
       method: 'POST',
-      url: '/api/v1/images/bulk-delete',
+      url: '/images/bulk-delete',
       headers: { authorization: `Bearer ${mgrA.token}` },
       payload: { ids: [img.id] },
     });

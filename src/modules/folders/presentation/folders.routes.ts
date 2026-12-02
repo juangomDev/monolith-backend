@@ -22,7 +22,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   const sec: ReadonlyArray<Record<string, readonly string[]>> = [{ bearerAuth: [] }, { apiKeyAuth: [] }];
 
   app.get(
-    '/api/v1/folders',
+    '/folders',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Listar carpetas visibles con filtros y paginación', security: sec },
@@ -35,7 +35,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   );
 
   app.get(
-    '/api/v1/folders/tree',
+    '/folders/tree',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Obtener árbol jerárquico de carpetas (hasta 3 niveles)', security: sec },
@@ -47,7 +47,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   );
 
   app.post(
-    '/api/v1/folders',
+    '/folders',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Crear nueva carpeta', security: sec },
@@ -60,7 +60,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   );
 
   app.get(
-    '/api/v1/folders/:id',
+    '/folders/:id',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Obtener detalle de una carpeta por UUID', security: sec },
@@ -73,7 +73,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   );
 
   app.patch(
-    '/api/v1/folders/:id',
+    '/folders/:id',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Actualizar propiedades o reubicar carpeta', security: sec },
@@ -92,7 +92,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   );
 
   app.delete(
-    '/api/v1/folders/:id',
+    '/folders/:id',
     {
       preHandler: auth,
       schema: { tags: ['Folders'], summary: 'Eliminar carpeta y todo su subárbol en cascada', security: sec },
@@ -109,7 +109,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   );
 
   app.patch(
-    '/api/v1/images/:id/folder',
+    '/images/:id/folder',
     {
       preHandler: auth,
       schema: { tags: ['Images', 'Folders'], summary: 'Reasignar imagen a otra carpeta IMAGE', security: sec },
@@ -128,7 +128,7 @@ export function registerFoldersRoutes(app: FastifyInstance, deps: FoldersRoutesD
   );
 
   app.patch(
-    '/api/v1/tables/:id/folder',
+    '/tables/:id/folder',
     {
       preHandler: auth,
       schema: { tags: ['Tables', 'Folders'], summary: 'Reasignar tabla a otra carpeta TABLE', security: sec },

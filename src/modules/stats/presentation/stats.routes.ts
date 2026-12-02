@@ -9,7 +9,7 @@ export interface StatsRoutesDeps {
 
 export function registerStatsRoutes(app: FastifyInstance, deps: StatsRoutesDeps): void {
   app.get(
-    '/api/v1/stats/storage',
+    '/stats/storage',
     {
       preHandler: [deps.authHooks.authenticate],
       schema: {

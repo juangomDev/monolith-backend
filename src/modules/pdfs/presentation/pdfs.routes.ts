@@ -71,7 +71,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.get(
-    '/api/v1/pdfs',
+    '/pdfs',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Listar documentos PDF visibles', security: sec },
@@ -84,7 +84,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.post(
-    '/api/v1/pdfs',
+    '/pdfs',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Subir documento PDF multipart', security: sec },
@@ -111,7 +111,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.patch(
-    '/api/v1/pdfs/:id',
+    '/pdfs/:id',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Renombrar PDF', security: sec },
@@ -130,7 +130,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.put(
-    '/api/v1/pdfs/:id',
+    '/pdfs/:id',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Reemplazo en caliente (Hot-Swap) de PDF', security: sec },
@@ -157,7 +157,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.patch(
-    '/api/v1/pdfs/:id/metadata',
+    '/pdfs/:id/metadata',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Actualizar ficha técnica del PDF', security: sec },
@@ -176,7 +176,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.delete(
-    '/api/v1/pdfs/:id',
+    '/pdfs/:id',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Eliminar documento PDF', security: sec },
@@ -189,7 +189,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.patch(
-    '/api/v1/pdfs/:id/folder',
+    '/pdfs/:id/folder',
     {
       preHandler: auth,
       schema: { tags: ['PDFs', 'Folders'], summary: 'Reasignar PDF a otra carpeta PDF', security: sec },
@@ -208,7 +208,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.post(
-    '/api/v1/pdfs/bulk-delete',
+    '/pdfs/bulk-delete',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Eliminación masiva de PDFs (máx. 50)', security: sec },
@@ -221,7 +221,7 @@ export function registerPdfsRoutes(app: FastifyInstance, deps: PdfsRoutesDeps): 
   );
 
   app.post(
-    '/api/v1/pdfs/bulk-move',
+    '/pdfs/bulk-move',
     {
       preHandler: auth,
       schema: { tags: ['PDFs'], summary: 'Movimiento masivo de PDFs (máx. 50)', security: sec },

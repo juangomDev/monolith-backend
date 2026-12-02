@@ -100,14 +100,14 @@ describe('Module: forms-reports (Analítica Descompuesta, SLA, Narrativa y Aisla
 
     // COLLABORATOR bloqueado con 403
     assert.strictEqual(
-      (await app.inject({ method: 'GET', url: '/api/v1/forms/reports/overview?periodType=month&period=2026-11', headers: { authorization: `Bearer ${collabToken}` } })).statusCode,
+      (await app.inject({ method: 'GET', url: '/forms/reports/overview?periodType=month&period=2026-11', headers: { authorization: `Bearer ${collabToken}` } })).statusCode,
       403
     );
 
     // MANAGER B no ve el formulario de MANAGER A
     const ovB = await app.inject({
       method: 'GET',
-      url: '/api/v1/forms/reports/overview?periodType=month&period=2026-11',
+      url: '/forms/reports/overview?periodType=month&period=2026-11',
       headers: { authorization: `Bearer ${mgrBToken}` },
     });
     assert.strictEqual(ovB.statusCode, 200);
@@ -116,7 +116,7 @@ describe('Module: forms-reports (Analítica Descompuesta, SLA, Narrativa y Aisla
     // MANAGER A recibe reporte analítico completo schemaVersion 1
     const repA = await app.inject({
       method: 'GET',
-      url: `/api/v1/forms/${formId}/report?periodType=month&period=2026-11`,
+      url: `/forms/${formId}/report?periodType=month&period=2026-11`,
       headers: { authorization: `Bearer ${mgrAToken}` },
     });
     assert.strictEqual(repA.statusCode, 200);

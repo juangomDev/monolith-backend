@@ -34,12 +34,14 @@ import { StatsUseCases } from '../../modules/stats/application/stats.use-cases.j
 import { TablesUseCases } from '../../modules/tables/application/tables.use-cases.js';
 import { StrategyTableParser } from '../../modules/tables/infrastructure/table-parsers.js';
 import { AuthUseCases } from '../../modules/users/application/auth.use-cases.js';
+import { UserProfileUseCases } from '../../modules/users/application/user-profile.use-cases.js';
 import { UsersUseCases } from '../../modules/users/application/users.use-cases.js';
 import type { RepositoryBundle } from './create-repositories.js';
 
 export interface UseCaseBundle {
   auth: AuthUseCases;
   users: UsersUseCases;
+  userProfile: UserProfileUseCases;
   apiKeys: ApiKeysUseCases;
   folders: FoldersUseCases;
   folderShares: FolderSharesUseCases;
@@ -108,6 +110,11 @@ export function createUseCases(deps: CreateUseCasesDeps): {
     auditLogger: audit,
     idGenerator,
     env,
+  });
+
+  const userProfile = new UserProfileUseCases({
+    usersRepo: repos.usersRepo,
+    auditLogger: audit,
   });
 
   const apiKeys = new ApiKeysUseCases({ repo: repos.apiKeysRepo, tokenService, auditLogger: audit, idGenerator });
@@ -227,6 +234,7 @@ export function createUseCases(deps: CreateUseCasesDeps): {
     useCases: {
       auth,
       users,
+      userProfile,
       apiKeys,
       folders,
       folderShares,
