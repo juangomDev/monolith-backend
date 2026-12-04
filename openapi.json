@@ -939,7 +939,7 @@
     },
     "/t/{short_code}": {
       "get": {
-        "summary": "Consulta paginada, filtrada o descarga pública de tabla",
+        "summary": "Consulta paginada, filtrada o descarga pública/restringida de tabla",
         "tags": [
           "Tables"
         ],

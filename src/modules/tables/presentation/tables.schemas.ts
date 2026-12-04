@@ -25,6 +25,7 @@ export const updateTableMetadataBodySchema = z
     description: z.string().trim().max(1500).optional(),
     tags: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
     columnsMeta: z.record(z.string(), z.unknown()).optional(),
+    requireAuth: z.boolean().optional(),
   })
   .passthrough();
 

@@ -3,6 +3,7 @@ import type { Readable } from 'node:stream';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { FolderAccessPolicy } from '../../../core/domain/authorization/folder-access.policy.js';
+import type { Principal } from '../../../core/domain/authorization/principal.js';
 import { AppError } from '../../../core/domain/errors/app-error.js';
 import type { FileStoragePort } from '../../../core/ports/file-storage.port.js';
 import type { FoldersRepositoryPort } from '../../folders/domain/folders.ports.js';
@@ -53,21 +54,37 @@ export interface TablePublicDeps {
   tableParser: TableParserPort;
 }
 
-async function loadTableAndPrivacy(deps: TablePublicDeps, shortCode: string) {
+async function loadTableAndPrivacy(deps: TablePublicDeps, shortCode: string, principal?: Principal) {
   const record = await deps.tablesRepo.findByShortCode(shortCode);
   if (!record) throw AppError.notFound('Tabla no encontrada.', 'TABLE_NOT_FOUND');
   const folder = record.folderId
     ? await deps.foldersRepo.findByIdWithContext(record.folderId)
     : null;
-  const isPrivate = folder ? FolderAccessPolicy.isEffectivelyPrivate(folder) : false;
+  const requireAuth = record.metadataCard?.requireAuth === true;
+  if (requireAuth) {
+    if (!principal) {
+      throw AppError.unauthorized(
+        'Esta tabla requiere autenticación para consultarse.',
+        'TABLE_AUTH_REQUIRED'
+      );
+    }
+    if (!FolderAccessPolicy.canReadResource(principal, folder)) {
+      throw AppError.forbidden(
+        'No tienes permisos para consultar esta tabla restringida.',
+        'FORBIDDEN'
+      );
+    }
+  }
+  const isPrivate = requireAuth || (folder ? FolderAccessPolicy.isEffectivelyPrivate(folder) : false);
   return { record, isPrivate };
 }
 
 export async function getPublicTableDownload(
   deps: TablePublicDeps,
-  shortCode: string
+  shortCode: string,
+  principal?: Principal
 ): Promise<{ record: TableEntity; stream: Readable; isPrivate: boolean }> {
-  const { record, isPrivate } = await loadTableAndPrivacy(deps, shortCode);
+  const { record, isPrivate } = await loadTableAndPrivacy(deps, shortCode, principal);
   if (!(await deps.fileStorage.exists(record.storagePath))) {
     throw AppError.notFound('El archivo físico de la tabla no existe.', 'FILE_NOT_FOUND');
   }
@@ -76,9 +93,10 @@ export async function getPublicTableDownload(
 
 export async function getPublicTableGzip(
   deps: TablePublicDeps,
-  shortCode: string
+  shortCode: string,
+  principal?: Principal
 ): Promise<{ record: TableEntity; stream: Readable; isPrivate: boolean } | null> {
-  const { record, isPrivate } = await loadTableAndPrivacy(deps, shortCode);
+  const { record, isPrivate } = await loadTableAndPrivacy(deps, shortCode, principal);
   const gzPath = `tables/${record.shortCode}.data.json.gz`;
   if (!(await deps.fileStorage.exists(gzPath))) return null;
   return { record, stream: deps.fileStorage.createReadStream(gzPath), isPrivate };
@@ -89,9 +107,10 @@ export async function getPublicTablePaginated(
   shortCode: string,
   page: number,
   limit: number,
-  query?: Record<string, unknown>
+  query?: Record<string, unknown>,
+  principal?: Principal
 ) {
-  const { record, isPrivate } = await loadTableAndPrivacy(deps, shortCode);
+  const { record, isPrivate } = await loadTableAndPrivacy(deps, shortCode, principal);
   const gzPath = `tables/${record.shortCode}.data.json.gz`;
 
   let columns = record.columnsSchema;

@@ -146,21 +146,22 @@ export class TablesUseCases {
     };
   }
 
-  public getPublicDownload(shortCode: string) {
-    return getPublicTableDownload(this.deps, shortCode);
+  public getPublicDownload(shortCode: string, principal?: Principal) {
+    return getPublicTableDownload(this.deps, shortCode, principal);
   }
 
-  public getPrecalcGzip(shortCode: string) {
-    return getPublicTableGzip(this.deps, shortCode);
+  public getPrecalcGzip(shortCode: string, principal?: Principal) {
+    return getPublicTableGzip(this.deps, shortCode, principal);
   }
 
   public getPublicDataPaginated(
     shortCode: string,
     page: number,
     limit: number,
-    query?: Record<string, unknown>
+    query?: Record<string, unknown>,
+    principal?: Principal
   ) {
-    return getPublicTablePaginated(this.deps, shortCode, page, limit, query);
+    return getPublicTablePaginated(this.deps, shortCode, page, limit, query, principal);
   }
 
   public async renameTable(id: string, tableName: string, principal: Principal, ipAddress?: string) {

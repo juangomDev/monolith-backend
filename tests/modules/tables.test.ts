@@ -103,7 +103,7 @@ describe('Module: tables (Parsers Strategy, _ts ignorado, Números Negativos, An
     registerErrorHandler(app, 'test');
     registerTablesRoutes(app, { useCases, authHooks });
 
-    return { app, eventBus, adminToken, tableFolderId };
+    return { app, eventBus, adminToken, tableFolderId, db, tokenService, idGenerator };
   }
 
   it('sube CSV preservando negativos (-150.5), sanitizando fórmulas, ignorando ?_ts= en /t/:code y soportando format=rows/select', async () => {
@@ -161,6 +161,91 @@ describe('Module: tables (Parsers Strategy, _ts ignorado, Números Negativos, An
     assert.strictEqual(swapRes.statusCode, 200);
     assert.strictEqual(swapRes.json().metadataCard.title, 'Catálogo Oficial');
     assert.strictEqual(swapRes.json().columns.includes('__proto__'), false);
+
+    await app.close();
+  });
+
+  it('bloquea GET /t/:short_code sin sesión (401) o sin permiso (403) cuando metadataCard.requireAuth === true', async () => {
+    const { app, adminToken, tableFolderId, db, tokenService, idGenerator } = await setup();
+
+    // Crear un colaborador sin acceso a la carpeta
+    const outsiderId = idGenerator.uuid();
+    db.users.set(outsiderId, {
+      id: outsiderId,
+      username: 'outsider_censo',
+      passwordHash: 'hash',
+      role: 'COLLABORATOR',
+      tokenVersion: 0,
+      isActive: true,
+      profile: null,
+      createdById: null,
+      createdAt: new Date(),
+    });
+    const outsiderToken = tokenService.signAccessToken({
+      sub: outsiderId,
+      username: 'outsider_censo',
+      role: 'COLLABORATOR',
+      tokenVersion: 0,
+    });
+
+    const csv = 'cod_entidad,entidad,total_personas\n01,Distrito Capital,54827\n';
+    const form = buildMultipart('censo_privado.csv', 'text/csv', csv);
+    const upRes = await app.inject({
+      method: 'POST',
+      url: `/tables?folderId=${tableFolderId}`,
+      headers: { ...form.headers, authorization: `Bearer ${adminToken}` },
+      payload: form.payload,
+    });
+    assert.strictEqual(upRes.statusCode, 201);
+    const tbl = upRes.json();
+
+    // Activar embargo requireAuth: true
+    const patchRes = await app.inject({
+      method: 'PATCH',
+      url: `/tables/${tbl.id}/metadata`,
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { requireAuth: true },
+    });
+    assert.strictEqual(patchRes.statusCode, 200);
+    assert.strictEqual(patchRes.json().metadataCard.requireAuth, true);
+
+    // 1. Sin token -> 401 en JSON, ?format=rows y ?download=true
+    const unauthJson = await app.inject({ method: 'GET', url: `/t/${tbl.shortCode}` });
+    assert.strictEqual(unauthJson.statusCode, 401);
+
+    const unauthRows = await app.inject({ method: 'GET', url: `/t/${tbl.shortCode}?format=rows` });
+    assert.strictEqual(unauthRows.statusCode, 401);
+
+    const unauthDl = await app.inject({ method: 'GET', url: `/t/${tbl.shortCode}?download=true` });
+    assert.strictEqual(unauthDl.statusCode, 401);
+
+    // 2. Usuario autenticado sin acceso a la carpeta -> 403
+    const forbiddenRes = await app.inject({
+      method: 'GET',
+      url: `/t/${tbl.shortCode}?format=rows`,
+      headers: { authorization: `Bearer ${outsiderToken}` },
+    });
+    assert.strictEqual(forbiddenRes.statusCode, 403);
+
+    // 3. Usuario autorizado (ADMIN) -> 200 OK con Cache-Control private, no-store
+    const authRes = await app.inject({
+      method: 'GET',
+      url: `/t/${tbl.shortCode}?format=rows`,
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    assert.strictEqual(authRes.statusCode, 200);
+    assert.match(String(authRes.headers['cache-control']), /private/i);
+    assert.strictEqual(authRes.json().length, 1);
+
+    // 4. Al desactivar requireAuth (lanzamiento público) -> 200 sin token
+    await app.inject({
+      method: 'PATCH',
+      url: `/tables/${tbl.id}/metadata`,
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { requireAuth: false },
+    });
+    const publicAgain = await app.inject({ method: 'GET', url: `/t/${tbl.shortCode}?format=rows` });
+    assert.strictEqual(publicAgain.statusCode, 200);
 
     await app.close();
   });

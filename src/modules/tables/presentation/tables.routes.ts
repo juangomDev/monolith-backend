@@ -26,14 +26,18 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
   app.get(
     '/t/:short_code',
     {
-      schema: { tags: ['Tables'], summary: 'Consulta paginada, filtrada o descarga pública de tabla' },
+      preHandler: [deps.authHooks.authenticateOptional],
+      schema: { tags: ['Tables'], summary: 'Consulta paginada, filtrada o descarga pública/restringida de tabla' },
     },
     async (request, reply) => {
       const params = parseOrThrow(tableShortCodeParamsSchema, request.params);
       const query = (request.query as Record<string, unknown>) ?? {};
 
       if (query.download === 'true') {
-        const { record, stream, isPrivate } = await deps.useCases.getPublicDownload(params.short_code);
+        const { record, stream, isPrivate } = await deps.useCases.getPublicDownload(
+          params.short_code,
+          request.principal
+        );
         const lower = record.storagePath.toLowerCase();
         const contentType = lower.endsWith('.csv')
           ? 'text/csv; charset=utf-8'
@@ -65,7 +69,8 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
           params.short_code,
           page,
           limit,
-          query
+          query,
+          request.principal
         );
         reply.header(
           'Cache-Control',
@@ -76,7 +81,7 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
 
       const acceptsGzip = Boolean(request.headers['accept-encoding']?.includes('gzip'));
       if ((query.raw === 'true' && !hasFilters) || (acceptsGzip && !isPaginated && !hasFilters)) {
-        const precalc = await deps.useCases.getPrecalcGzip(params.short_code);
+        const precalc = await deps.useCases.getPrecalcGzip(params.short_code, request.principal);
         if (precalc) {
           reply.header('Content-Type', 'application/json');
           reply.header('Content-Encoding', 'gzip');
@@ -104,7 +109,8 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
         params.short_code,
         page,
         limit,
-        query
+        query,
+        request.principal
       );
       reply.header(
         'Cache-Control',

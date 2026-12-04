@@ -33,6 +33,7 @@ export interface AuthHooksDeps {
 
 export interface AuthHooks {
   authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+  authenticateOptional: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   authenticateJwtOnly: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   requireHumanAdmin: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   requireHumanUser: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
@@ -114,6 +115,17 @@ export function createAuthHooks(deps: AuthHooksDeps): AuthHooks {
     );
   };
 
+  const authenticateOptional = async (request: FastifyRequest): Promise<void> => {
+    const authHeader = request.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      await verifyBearer(request);
+      return;
+    }
+    if (request.headers['x-api-key']) {
+      await verifyApiKey(request);
+    }
+  };
+
   const authenticateJwtOnly = async (request: FastifyRequest): Promise<void> => {
     await verifyBearer(request);
   };
@@ -156,6 +168,7 @@ export function createAuthHooks(deps: AuthHooksDeps): AuthHooks {
 
   return {
     authenticate,
+    authenticateOptional,
     authenticateJwtOnly,
     requireHumanAdmin,
     requireHumanUser,
