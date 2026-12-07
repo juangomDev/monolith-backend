@@ -15,7 +15,7 @@ import {
   type TableParserPort,
   type TablesRepositoryPort,
 } from '../domain/table.entity.js';
-import { bulkDeleteTables, bulkMoveTables } from './tables-bulk.helper.js';
+import { bulkDeleteTables, bulkMoveTables, bulkUpdateTablesAuth } from './tables-bulk.helper.js';
 import {
   getPublicTableDownload,
   getPublicTableGzip,
@@ -194,6 +194,16 @@ export class TablesUseCases {
     if (!record) throw AppError.notFound('Tabla no encontrada.', 'TABLE_NOT_FOUND');
     await this.assertCanWriteTable(record, principal);
 
+    if (
+      Object.prototype.hasOwnProperty.call(patch, 'requireAuth') &&
+      (principal.kind !== 'USER' || principal.role !== 'ADMIN')
+    ) {
+      throw AppError.forbidden(
+        'Solo un administrador puede modificar la protección de acceso (requireAuth) de una tabla.',
+        'FORBIDDEN'
+      );
+    }
+
     const updated = await this.deps.tablesRepo.update(id, {
       metadataCard: { ...(record.metadataCard ?? {}), ...patch },
     });
@@ -294,5 +304,13 @@ export class TablesUseCases {
 
   public bulkMove(ids: string[], targetFolderId: string, principal: Principal, ipAddress?: string) {
     return bulkMoveTables(this.deps, ids, targetFolderId, principal, ipAddress);
+  }
+
+  public bulkUpdateAuth(
+    input: { folderId?: string; ids?: string[]; requireAuth: boolean },
+    principal: Principal,
+    ipAddress?: string
+  ) {
+    return bulkUpdateTablesAuth(this.deps, input, principal, ipAddress);
   }
 }

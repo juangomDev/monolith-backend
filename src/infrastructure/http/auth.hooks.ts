@@ -118,11 +118,19 @@ export function createAuthHooks(deps: AuthHooksDeps): AuthHooks {
   const authenticateOptional = async (request: FastifyRequest): Promise<void> => {
     const authHeader = request.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
-      await verifyBearer(request);
+      try {
+        await verifyBearer(request);
+      } catch {
+        request.principal = undefined;
+      }
       return;
     }
     if (request.headers['x-api-key']) {
-      await verifyApiKey(request);
+      try {
+        await verifyApiKey(request);
+      } catch {
+        request.principal = undefined;
+      }
     }
   };
 

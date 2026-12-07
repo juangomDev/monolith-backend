@@ -37,3 +37,13 @@ export const bulkMoveTablesBodySchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(50, 'Máximo 50 elementos por lote'),
   targetFolderId: z.string().uuid('targetFolderId debe ser un UUID válido'),
 });
+
+export const bulkAuthTablesBodySchema = z
+  .object({
+    folderId: z.string().uuid('folderId debe ser un UUID válido').optional(),
+    ids: z.array(z.string().uuid()).min(1).max(50, 'Máximo 50 elementos por lote').optional(),
+    requireAuth: z.boolean(),
+  })
+  .refine((data) => Boolean(data.folderId) !== Boolean(data.ids), {
+    message: 'Debe especificar exactamente folderId o ids (no ambos).',
+  });

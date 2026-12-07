@@ -5,6 +5,7 @@ import { parseOrThrow } from '../../../infrastructure/http/validation.js';
 import type { TablesUseCases } from '../application/tables.use-cases.js';
 import { hasDynamicTableFilters } from '../domain/table-filter.js';
 import {
+  bulkAuthTablesBodySchema,
   bulkDeleteTablesBodySchema,
   bulkMoveTablesBodySchema,
   listTablesQuerySchema,
@@ -157,6 +158,23 @@ export function registerTablesRoutes(app: FastifyInstance, deps: TablesRoutesDep
         request.ip
       );
       return reply.status(201).send(result);
+    }
+  );
+
+  app.patch(
+    '/tables/bulk-auth',
+    {
+      preHandler: [deps.authHooks.authenticate, deps.authHooks.requireHumanAdmin],
+      schema: {
+        tags: ['Tables'],
+        summary: 'Activar o desactivar requireAuth en bloque por carpeta o lista de tablas (solo ADMIN)',
+        security: sec,
+      },
+    },
+    async (request, reply) => {
+      const body = parseOrThrow(bulkAuthTablesBodySchema, request.body);
+      const result = await deps.useCases.bulkUpdateAuth(body, request.principal!, request.ip);
+      return reply.status(200).send(result);
     }
   );
 

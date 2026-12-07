@@ -98,3 +98,70 @@ export async function bulkMoveTables(
   });
   return { movedCount };
 }
+
+export async function bulkUpdateTablesAuth(
+  deps: TablesBulkDeps,
+  input: { folderId?: string; ids?: string[]; requireAuth: boolean },
+  principal: Principal,
+  ipAddress?: string
+): Promise<{ updatedCount: number; requireAuth: boolean; tableIds: string[] }> {
+  let records: TableEntity[] = [];
+
+  if (input.folderId) {
+    const folder = await deps.foldersRepo.findByIdWithContext(input.folderId);
+    if (!folder) {
+      throw AppError.notFound('Carpeta no encontrada.', 'FOLDER_NOT_FOUND');
+    }
+
+    const scope = { kind: 'ALL' } as const;
+    const pageSize = 100;
+    let page = 1;
+    let total = 0;
+    do {
+      const batch = await deps.tablesRepo.listVisible({
+        scope,
+        folderId: input.folderId,
+        page,
+        limit: pageSize,
+      });
+      records.push(...batch.items);
+      total = batch.total;
+      page += 1;
+    } while (records.length < total);
+  } else if (input.ids && input.ids.length > 0) {
+    records = await deps.tablesRepo.findByIds(input.ids);
+  }
+
+  const updatedIds: string[] = [];
+  for (const rec of records) {
+    await deps.tablesRepo.update(rec.id, {
+      metadataCard: {
+        ...(rec.metadataCard ?? {}),
+        requireAuth: input.requireAuth,
+      },
+    });
+    updatedIds.push(rec.id);
+    deps.eventBus.emit('table.mutated', { tableId: rec.id, folderId: rec.folderId });
+  }
+
+  const actor = getPrincipalActorInfo(principal);
+  await deps.auditLogger.log({
+    actorId: actor.actorId,
+    actorUsername: actor.actorUsername,
+    action: 'TABLE_AUTH_BULK_UPDATE',
+    resourceType: 'TABLE',
+    folderId: input.folderId ?? null,
+    metadata: {
+      updatedCount: updatedIds.length,
+      requireAuth: input.requireAuth,
+      tableIds: updatedIds,
+    },
+    ipAddress,
+  });
+
+  return {
+    updatedCount: updatedIds.length,
+    requireAuth: input.requireAuth,
+    tableIds: updatedIds,
+  };
+}
